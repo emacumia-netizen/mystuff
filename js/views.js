@@ -1,0 +1,1049 @@
+/* All views for MyStudy (Dashboard, Grades, Agenda, Absences, Notes, Timetable, Lessons, Notices, Settings) */
+(function () {
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return iso;
+    const dt = new Date(y, m - 1, d);
+    const lang = window.MyStudyStore.state.settings.language === "it" ? "it-IT" : "en-US";
+    return dt.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" });
+  }
+
+  function formatFullToday() {
+    const lang = window.MyStudyStore.state.settings.language === "it" ? "it-IT" : "en-US";
+    return new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function getGreeting() {
+    const h = new Date().getHours();
+    if (h < 12) return t("goodMorning");
+    if (h < 18) return t("goodAfternoon");
+    return t("goodEvening");
+  }
+
+  /* Local UI filter state */
+  const uiState = {
+    gradeTerm: "all",
+    gradeType: "all",
+    gradeTab: "bySubject",
+    expandedSubjects: {},
+    agendaFilter: "all",
+    agendaSubject: "all",
+    agendaDate: null,
+    absenceFilter: "all",
+    noteFilter: "all",
+    lessonSubject: "all",
+    lessonSearch: "",
+    communityCategory: "all",
+    communitySearch: "",
+    expandedNews: {},
+    openComments: {}
+  };
+
+  window.MyStudyViews = {
+    uiState,
+    esc,
+    formatDate,
+
+    /* ==================== 1. HOME / DASHBOARD ==================== */
+    dashboard() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const hideAvg = st.settings.hideAverages;
+      const overallAvg = store.getOverallAverage("all");
+      const pendingAgenda = st.agenda.filter(a => !a.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      const att = store.getAttendanceStats();
+      const unreadNotesCount = st.notes.filter(n => !n.acknowledged).length;
+      const unreadNoticesCount = st.notices.filter(n => !n.read).length;
+
+      // Subject stats
+      let passingSub = 0;
+      let failingSub = 0;
+      st.subjects.forEach(s => {
+        const a = store.getSubjectAverage(s.id);
+        if (a != null) {
+          if (a >= (Number(st.settings.passingGrade) || 6)) passingSub++;
+          else failingSub++;
+        }
+      });
+
+      const recentGrades = st.grades.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+      const todayDow = new Date().getDay(); // 0=Sun..6=Sat
+      const todaySlots = st.timetable
+        .filter(slot => Number(slot.day) === todayDow)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+      const firstName = (st.settings.studentName || "Student").split(" ")[0];
+
+      return `
+        <section class="hero-banner">
+          <div class="hero-copy">
+            <div class="hero-date">${esc(formatFullToday())}</div>
+            <h2 class="hero-greeting">${esc(getGreeting())}, ${esc(firstName)}!</h2>
+            <p class="hero-meta">${esc(st.settings.className)} &middot; ${esc(st.settings.schoolName)}</p>
+          </div>
+          <div class="hero-quick-stats">
+            <div class="hero-stat-pill" data-nav="grades">
+              <div class="hero-stat-val">${hideAvg ? "•••" : (overallAvg != null ? overallAvg.toFixed(2) : "—")}</div>
+              <div class="hero-stat-lbl">${t("overallAverage")}</div>
+            </div>
+            <div class="hero-stat-pill" data-nav="agenda">
+              <div class="hero-stat-val">${pendingAgenda.length}</div>
+              <div class="hero-stat-lbl">${t("pendingTasks")}</div>
+            </div>
+            <div class="hero-stat-pill" data-nav="absences">
+              <div class="hero-stat-val">${att.rate.toFixed(0)}%</div>
+              <div class="hero-stat-lbl">${t("attendanceRate")}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ClasseViva Quick Shortcuts -->
+        <section class="cv-shortcuts">
+          <button class="shortcut-tile" data-nav="grades" type="button">
+            <span class="shortcut-icon" style="background:var(--grade-pass-bg);color:var(--grade-pass);">${Icons.grades}</span>
+            <span class="shortcut-label">${t("grades")}</span>
+          </button>
+          <button class="shortcut-tile" data-nav="agenda" type="button">
+            ${pendingAgenda.length ? `<span class="shortcut-count">${pendingAgenda.length}</span>` : ""}
+            <span class="shortcut-icon" style="background:var(--primary-soft);color:var(--primary);">${Icons.agenda}</span>
+            <span class="shortcut-label">${t("agendaShort")}</span>
+          </button>
+          <button class="shortcut-tile" data-nav="absences" type="button">
+            ${att.unjustified ? `<span class="shortcut-count">${att.unjustified}</span>` : ""}
+            <span class="shortcut-icon" style="background:var(--grade-warn-bg);color:var(--grade-warn);">${Icons.absences}</span>
+            <span class="shortcut-label">${t("absences")}</span>
+          </button>
+          <button class="shortcut-tile" data-nav="notes" type="button">
+            ${unreadNotesCount ? `<span class="shortcut-count">${unreadNotesCount}</span>` : ""}
+            <span class="shortcut-icon" style="background:var(--accent-purple-bg);color:var(--accent-purple);">${Icons.notes}</span>
+            <span class="shortcut-label">${t("notes")}</span>
+          </button>
+          <button class="shortcut-tile" data-nav="timetable" type="button">
+            <span class="shortcut-icon" style="background:var(--grade-neutral-bg);color:var(--grade-neutral);">${Icons.timetable}</span>
+            <span class="shortcut-label">${t("timetable")}</span>
+          </button>
+          <button class="shortcut-tile" data-nav="notices" type="button">
+            ${unreadNoticesCount ? `<span class="shortcut-count">${unreadNoticesCount}</span>` : ""}
+            <span class="shortcut-icon" style="background:var(--accent-teal-bg);color:var(--accent-teal);">${Icons.notices}</span>
+            <span class="shortcut-label">${t("notices")}</span>
+          </button>
+        </section>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-col">
+            <!-- Overall Average Widget -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${Icons.grades} ${t("overallAverage")}</div>
+                <button class="card-link" data-nav="grades" type="button">${t("viewAll")} &rarr;</button>
+              </div>
+              <div class="avg-ring-wrap">
+                ${window.MyStudyCharts.renderAverageRing(overallAvg, hideAvg, 114)}
+                <div class="avg-meta-grid">
+                  <div class="mini-stat">
+                    <div class="mini-stat-val">${st.grades.length}</div>
+                    <div class="mini-stat-lbl">${t("totalGrades")}</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-stat-val" style="color:var(--grade-pass)">${passingSub}</div>
+                    <div class="mini-stat-lbl">${t("passingSubjects")}</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-stat-val" style="color:${failingSub ? "var(--grade-fail)" : "var(--text)"}">${failingSub}</div>
+                    <div class="mini-stat-lbl">${t("failingSubjects")}</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-stat-val">${Number(st.settings.targetAverage).toFixed(1)}</div>
+                    <div class="mini-stat-lbl">${t("targetAvg")}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Grades Widget -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${t("recentGrades")}</div>
+                <button class="btn btn-sm btn-secondary" data-open-modal="grade" type="button">+ ${t("add")}</button>
+              </div>
+              ${recentGrades.length ? `
+                <div class="recent-grades-list">
+                  ${recentGrades.map(g => this._gradeRow(g, false)).join("")}
+                </div>
+              ` : `<div class="empty-state" style="padding:18px;"><p class="empty-desc" style="margin:0">${t("noGradesDesc")}</p></div>`}
+            </div>
+
+            <!-- Today's Timetable -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${Icons.timetable} ${t("todayTimetable")}</div>
+                <button class="card-link" data-nav="timetable" type="button">${t("viewAll")} &rarr;</button>
+              </div>
+              ${todaySlots.length ? `
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  ${todaySlots.map(slot => {
+                    const sub = store.getSubject(slot.subjectId);
+                    return `
+                      <div class="timetable-slot" style="border-left-color:${esc(sub.color)}" data-edit-slot="${slot.id}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <span class="slot-subject">${esc(sub.name)}</span>
+                          <span class="slot-time">${esc(slot.startTime)} – ${esc(slot.endTime)}</span>
+                        </div>
+                        <div class="slot-room">${esc(slot.room || "")}${sub.teacher ? ` &middot; ${esc(sub.teacher)}` : ""}</div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<p style="font-size:0.84rem;color:var(--text-secondary);">${t("noClassesToday")}</p>`}
+            </div>
+          </div>
+
+          <div class="dashboard-col">
+            <!-- Upcoming Homework & Exams -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${Icons.agenda} ${t("upcomingAgenda")}</div>
+                <button class="btn btn-sm btn-secondary" data-open-modal="agenda" type="button">+ ${t("add")}</button>
+              </div>
+              ${pendingAgenda.length ? pendingAgenda.slice(0, 5).map(item => this._agendaRow(item, true)).join("") : `
+                <div class="empty-state" style="padding:18px;">
+                  <p class="empty-desc" style="margin:0">${t("noAgendaDesc")}</p>
+                </div>
+              `}
+            </div>
+
+            <!-- Attendance Summary -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${Icons.absences} ${t("attendanceSummary")}</div>
+                <button class="card-link" data-nav="absences" type="button">${t("viewAll")} &rarr;</button>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-size:0.84rem;font-weight:700;">${t("attendanceRate")}</span>
+                <span style="font-size:1.15rem;font-weight:800;color:${att.rate >= 75 ? "var(--grade-pass)" : "var(--grade-fail)"}">${att.rate.toFixed(1)}%</span>
+              </div>
+              <div class="attendance-bar-track">
+                <div class="attendance-bar-fill" style="width:${att.rate.toFixed(1)}%;background:${att.rate >= 75 ? "var(--grade-pass)" : "var(--grade-fail)"}"></div>
+              </div>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:12px;">${t("attendanceRuleHint")}</p>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+                <div class="mini-stat">
+                  <div class="mini-stat-val" style="color:var(--grade-fail)">${att.absences}</div>
+                  <div class="mini-stat-lbl">${t("absence")}</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="mini-stat-val" style="color:var(--grade-warn)">${att.delays}</div>
+                  <div class="mini-stat-lbl">${t("delay")}</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="mini-stat-val" style="color:var(--grade-neutral)">${att.earlyExits}</div>
+                  <div class="mini-stat-lbl">${t("earlyExit")}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notes & Notices Highlight -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${Icons.community} ${t("community")}</div>
+                <button class="card-link" data-nav="community" type="button">${t("viewAll")} &rarr;</button>
+              </div>
+              ${(st.communityPosts || []).slice(0, 2).map(post => {
+                const isIt = st.settings.language === "it";
+                const headline = (isIt && post.titleIt) ? post.titleIt : post.title;
+                return `
+                  <div style="padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;" data-nav="community">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                      <span class="badge ${this._communityBadgeClass(post.category)}">${esc(post.source)}</span>
+                      <span style="font-size:0.73rem;color:var(--text-muted);">${formatDate(post.date)}</span>
+                    </div>
+                    <p style="font-size:0.84rem;font-weight:700;color:var(--text);">${esc(headline)}</p>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    },
+
+    /* ==================== 2. GRADES (VOTI) ==================== */
+    grades() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const hideAvg = st.settings.hideAverages;
+
+      const filteredGrades = st.grades.filter(g => {
+        if (uiState.gradeTerm !== "all" && String(g.term) !== String(uiState.gradeTerm)) return false;
+        if (uiState.gradeType !== "all" && g.type !== uiState.gradeType) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const avg = store.calcAverage(filteredGrades);
+      const targetAvg = Number(st.settings.targetAverage) || 8.0;
+      const passGrade = Number(st.settings.passingGrade) || 6.0;
+
+      const subjectsHtml = st.subjects.map(sub => {
+        const subGrades = filteredGrades.filter(g => g.subjectId === sub.id);
+        const subAvg = store.calcAverage(subGrades);
+        const status = subAvg == null ? "neutral" : store.getGradeStatus(subAvg, true);
+        const expanded = !!uiState.expandedSubjects[sub.id];
+        const needed = store.calcNeededGrade(subGrades, targetAvg);
+        const neededPass = subAvg != null && subAvg < passGrade ? store.calcNeededGrade(subGrades, passGrade) : null;
+        const barColor = status === "pass" ? "var(--grade-pass)" : status === "warn" ? "var(--grade-warn)" : status === "fail" ? "var(--grade-fail)" : "var(--grade-neutral)";
+
+        return `
+          <div class="subject-card ${expanded ? "expanded" : ""}">
+            <div class="subject-card-head" data-toggle-subject="${sub.id}">
+              <div class="subject-color-bar" style="background:${esc(sub.color)}"></div>
+              <div class="grade-circle ${hideAvg ? "neutral" : status}">
+                ${hideAvg ? "••" : (subAvg != null ? subAvg.toFixed(1) : "—")}
+              </div>
+              <div class="subject-head-info">
+                <div class="subject-head-name">${esc(sub.name)}</div>
+                <div class="subject-head-sub">${esc(sub.teacher || "")} &middot; ${subGrades.length} ${subGrades.length === 1 ? t("gradeSingle") : t("grades").toLowerCase()}</div>
+                <div class="subject-progress-track">
+                  <div class="subject-progress-fill" style="width:${hideAvg || subAvg == null ? 0 : (subAvg * 10)}%;background:${barColor}"></div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-secondary" data-add-grade-subject="${sub.id}" type="button" title="${t("addGrade")}">+</button>
+              <span class="subject-chevron">${Icons.chevronDown}</span>
+            </div>
+            <div class="subject-card-body">
+              ${!hideAvg && subAvg != null ? `
+                <div class="goal-hint">
+                  <span>
+                    ${neededPass != null
+                      ? `<strong>${t("needForTarget")} ${passGrade.toFixed(1)}:</strong> ${neededPass <= 10 ? neededPass.toFixed(2) : "> 10 (multiple grades)"}`
+                      : (subAvg >= targetAvg
+                          ? `<strong style="color:var(--grade-pass)">${t("alreadyAbove")} (${targetAvg.toFixed(1)})</strong>`
+                          : `<strong>${t("needForTarget")} ${targetAvg.toFixed(1)}:</strong> ${needed <= 10 ? needed.toFixed(2) : "> 10"}`
+                        )
+                    }
+                  </span>
+                  <button class="btn btn-sm btn-primary" data-add-grade-subject="${sub.id}" type="button">+ ${t("addGrade")}</button>
+                </div>
+              ` : `<div style="height:12px"></div>`}
+              ${subGrades.length ? `
+                <div class="recent-grades-list">
+                  ${subGrades.map(g => this._gradeRow(g, true)).join("")}
+                </div>
+              ` : `<p style="font-size:0.83rem;color:var(--text-secondary);padding:6px 0;">${t("noGradesDesc")}</p>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="section-header">
+          <div class="pill-tabs">
+            <button class="pill-tab ${uiState.gradeTab === "bySubject" ? "active" : ""}" data-grade-tab="bySubject" type="button">${t("bySubject")}</button>
+            <button class="pill-tab ${uiState.gradeTab === "chronological" ? "active" : ""}" data-grade-tab="chronological" type="button">${t("chronological")}</button>
+          </div>
+          <button class="btn btn-primary" data-open-modal="grade" type="button">+ ${t("addGrade")}</button>
+        </div>
+
+        <div class="filter-bar">
+          <button class="chip ${uiState.gradeTerm === "all" ? "active" : ""}" data-grade-term="all" type="button">${t("all")}</button>
+          <button class="chip ${uiState.gradeTerm === "1" ? "active" : ""}" data-grade-term="1" type="button">${t("term1")}</button>
+          <button class="chip ${uiState.gradeTerm === "2" ? "active" : ""}" data-grade-term="2" type="button">${t("term2")}</button>
+          <span style="width:1px;height:18px;background:var(--border);margin:0 4px;"></span>
+          <button class="chip ${uiState.gradeType === "all" ? "active" : ""}" data-grade-type="all" type="button">${t("all")}</button>
+          <button class="chip ${uiState.gradeType === "written" ? "active" : ""}" data-grade-type="written" type="button">${t("written")}</button>
+          <button class="chip ${uiState.gradeType === "oral" ? "active" : ""}" data-grade-type="oral" type="button">${t("oral")}</button>
+          <button class="chip ${uiState.gradeType === "practical" ? "active" : ""}" data-grade-type="practical" type="button">${t("practical")}</button>
+        </div>
+
+        <!-- Average & Chart Hero Card -->
+        <div class="card" style="margin-bottom:18px;">
+          <div class="grades-hero-grid">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+              ${window.MyStudyCharts.renderAverageRing(avg, hideAvg, 122)}
+              <span style="font-size:0.76rem;font-weight:700;color:var(--text-secondary);">${filteredGrades.length} ${filteredGrades.length === 1 ? t("gradeSingle") : t("grades").toLowerCase()}</span>
+            </div>
+            <div>
+              <div style="font-size:0.86rem;font-weight:800;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+                <span>${t("gradeTrend")}</span>
+                <span class="badge badge-pass">${t("passingThreshold")}: ${passGrade.toFixed(1)}</span>
+              </div>
+              ${hideAvg
+                ? `<div style="padding:28px;text-align:center;color:var(--text-muted);font-size:0.85rem;">${t("averageHidden")}</div>`
+                : window.MyStudyCharts.renderGradeTrendChart(filteredGrades, passGrade)}
+            </div>
+          </div>
+        </div>
+
+        ${uiState.gradeTab === "bySubject"
+          ? (st.subjects.length
+              ? `<div class="subject-cards">${subjectsHtml}</div>`
+              : this._emptyState(Icons.grades, t("noData"), t("noGradesDesc"), "grade", t("addGrade")))
+          : (filteredGrades.length
+              ? `<div class="recent-grades-list">${filteredGrades.map(g => this._gradeRow(g, true)).join("")}</div>`
+              : this._emptyState(Icons.grades, t("noData"), t("noGradesDesc"), "grade", t("addGrade"))
+            )
+        }
+      `;
+    },
+
+    _gradeRow(g, showActions) {
+      const store = window.MyStudyStore;
+      const sub = store.getSubject(g.subjectId);
+      const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
+      const typeLabel = t(g.type || "written");
+      return `
+        <div class="grade-row">
+          <div class="grade-circle sm ${status}" title="${g.countsInAvg === false ? t("doesNotCount") : g.value}">${esc(g.display || g.value)}</div>
+          <div class="grade-row-body">
+            <div class="grade-row-top">
+              <span class="grade-row-subject">${esc(sub.name)}</span>
+              <span class="badge badge-muted">${esc(typeLabel)}</span>
+              ${g.countsInAvg === false ? `<span class="badge badge-neutral">${t("doesNotCount")}</span>` : ""}
+            </div>
+            ${g.description ? `<div class="grade-row-desc">${esc(g.description)}</div>` : ""}
+            <div class="grade-row-meta">
+              <span>${formatDate(g.date)}</span>
+              <span>&middot;</span>
+              <span>${g.term === 2 ? t("term2") : t("term1")}</span>
+            </div>
+          </div>
+          ${showActions ? `
+            <div class="row-actions">
+              <button class="btn-icon" data-edit-item="grade:${g.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+              <button class="btn-icon danger" data-delete-item="grades:${g.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    },
+
+    /* ==================== 3. AGENDA & HOMEWORK ==================== */
+    agenda() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const todayStr = store.offsetDate(0);
+
+      // Build 7-day strip starting from yesterday to +5 days
+      const days = [];
+      for (let i = -1; i <= 5; i++) {
+        const iso = store.offsetDate(i);
+        const dt = new Date(iso + "T00:00:00");
+        const dayTasks = st.agenda.filter(a => a.dueDate === iso);
+        days.push({ iso, dt, dayTasks, isToday: iso === todayStr });
+      }
+
+      const filtered = st.agenda.filter(a => {
+        if (uiState.agendaDate && a.dueDate !== uiState.agendaDate) return false;
+        if (uiState.agendaFilter === "pending" && a.done) return false;
+        if (uiState.agendaFilter === "completed" && !a.done) return false;
+        if (uiState.agendaFilter === "exam" && a.kind !== "exam") return false;
+        if (uiState.agendaSubject !== "all" && a.subjectId !== uiState.agendaSubject) return false;
+        return true;
+      }).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      // Group by dueDate
+      const groups = {};
+      filtered.forEach(item => {
+        if (!groups[item.dueDate]) groups[item.dueDate] = [];
+        groups[item.dueDate].push(item);
+      });
+
+      const dayNames = t("daysShort");
+
+      return `
+        <div class="section-header">
+          <div class="pill-tabs">
+            <button class="pill-tab ${uiState.agendaFilter === "all" ? "active" : ""}" data-agenda-filter="all" type="button">${t("all")}</button>
+            <button class="pill-tab ${uiState.agendaFilter === "pending" ? "active" : ""}" data-agenda-filter="pending" type="button">${t("pending")}</button>
+            <button class="pill-tab ${uiState.agendaFilter === "exam" ? "active" : ""}" data-agenda-filter="exam" type="button">${t("examsOnly")}</button>
+            <button class="pill-tab ${uiState.agendaFilter === "completed" ? "active" : ""}" data-agenda-filter="completed" type="button">${t("completed")}</button>
+          </div>
+          <button class="btn btn-primary" data-open-modal="agenda" type="button">+ ${t("addHomework")}</button>
+        </div>
+
+        <!-- Week Strip -->
+        <div class="agenda-week-strip">
+          ${days.map(d => {
+            const isSel = uiState.agendaDate === d.iso;
+            const dots = d.dayTasks.slice(0, 3).map(tk => {
+              const c = tk.kind === "exam" ? "#9c27b0" : tk.kind === "project" ? "#00897b" : "#d32f2f";
+              return `<span class="day-dot" style="background:${isSel ? "#ffffff" : c}"></span>`;
+            }).join("");
+            return `
+              <button class="day-pill ${d.isToday ? "today" : ""} ${isSel ? "selected" : ""}" data-agenda-date="${d.iso}" type="button">
+                <span class="day-pill-name">${dayNames[d.dt.getDay()]}</span>
+                <span class="day-pill-num">${d.dt.getDate()}</span>
+                <span class="day-dots">${dots}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="filter-bar">
+          <select class="form-select" style="width:auto;min-width:180px;padding:7px 12px;font-size:0.82rem;" id="agenda-subject-filter">
+            <option value="all">${t("all")} — ${t("manageSubjects")}</option>
+            ${st.subjects.map(s => `<option value="${s.id}" ${uiState.agendaSubject === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
+          </select>
+          ${uiState.agendaDate ? `<button class="chip active" data-agenda-date="" type="button">${formatDate(uiState.agendaDate)} &times;</button>` : ""}
+        </div>
+
+        ${Object.keys(groups).length ? Object.keys(groups).map(dateKey => `
+          <div class="timeline-group">
+            <div class="timeline-date-label">${formatDate(dateKey)} ${dateKey === todayStr ? `(${t("all") === "All" ? "Today" : "Oggi"})` : ""}</div>
+            ${groups[dateKey].map(item => this._agendaRow(item, false)).join("")}
+          </div>
+        `).join("") : this._emptyState(Icons.agenda, t("noData"), t("noAgendaDesc"), "agenda", t("addHomework"))}
+      `;
+    },
+
+    _agendaRow(item, compact) {
+      const sub = window.MyStudyStore.getSubject(item.subjectId);
+      const kindBadge = item.kind === "exam" ? "badge-purple" : item.kind === "project" ? "badge-teal" : item.kind === "reminder" ? "badge-warn" : "badge-fail";
+      const prioBadge = item.priority === "high" ? "badge-fail" : item.priority === "medium" ? "badge-warn" : "badge-muted";
+      return `
+        <div class="task-item ${item.done ? "done" : ""}" style="border-left-color:${esc(sub.color)}">
+          <button class="task-checkbox ${item.done ? "checked" : ""}" data-toggle-task="${item.id}" type="button" aria-label="${t("markDone")}">
+            ${item.done ? Icons.check : ""}
+          </button>
+          <div class="task-body">
+            <div class="task-top">
+              <span class="task-title">${esc(item.title)}</span>
+              <span class="badge ${kindBadge}">${t(item.kind || "homework")}</span>
+              ${!compact && item.priority ? `<span class="badge ${prioBadge}">${t(item.priority)}</span>` : ""}
+            </div>
+            ${item.details ? `<div class="task-desc">${esc(item.details)}</div>` : ""}
+            <div class="task-meta">
+              <strong style="color:${esc(sub.color)}">${esc(sub.name)}</strong>
+              <span>&middot;</span>
+              <span>${formatDate(item.dueDate)}</span>
+            </div>
+          </div>
+          ${!compact ? `
+            <div class="row-actions">
+              <button class="btn-icon" data-edit-item="agenda:${item.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+              <button class="btn-icon danger" data-delete-item="agenda:${item.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    },
+
+    /* ==================== 4. ABSENCES (ASSENZE) ==================== */
+    absences() {
+      const store = window.MyStudyStore;
+      const att = store.getAttendanceStats();
+      const filtered = store.state.absences.filter(a => {
+        if (uiState.absenceFilter === "unjustified") return !a.justified;
+        if (uiState.absenceFilter !== "all" && a.type !== uiState.absenceFilter) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon" style="background:var(--grade-fail-bg);color:var(--grade-fail);">${Icons.absences}</span></div>
+            <div class="kpi-value" style="color:var(--grade-fail)">${att.absences}</div>
+            <div class="kpi-label">${t("absence")}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon" style="background:var(--grade-warn-bg);color:var(--grade-warn);">${Icons.absences}</span></div>
+            <div class="kpi-value" style="color:var(--grade-warn)">${att.delays}</div>
+            <div class="kpi-label">${t("delay")}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon" style="background:var(--grade-neutral-bg);color:var(--grade-neutral);">${Icons.absences}</span></div>
+            <div class="kpi-value" style="color:var(--grade-neutral)">${att.earlyExits}</div>
+            <div class="kpi-label">${t("earlyExit")}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon" style="background:var(--primary-soft);color:var(--primary);">${Icons.notices}</span></div>
+            <div class="kpi-value">${att.unjustified}</div>
+            <div class="kpi-label">${t("unjustified")}</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <strong style="font-size:0.94rem;">${t("attendanceRate")}</strong>
+            <strong style="font-size:1.25rem;color:${att.rate >= 75 ? "var(--grade-pass)" : "var(--grade-fail)"}">${att.rate.toFixed(1)}%</strong>
+          </div>
+          <div class="attendance-bar-track">
+            <div class="attendance-bar-fill" style="width:${att.rate.toFixed(1)}%;background:${att.rate >= 75 ? "var(--grade-pass)" : "var(--grade-fail)"}"></div>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text-secondary);">${t("attendanceRuleHint")}</p>
+        </div>
+
+        <div class="section-header">
+          <div class="filter-bar" style="margin:0;">
+            <button class="chip ${uiState.absenceFilter === "all" ? "active" : ""}" data-abs-filter="all" type="button">${t("all")}</button>
+            <button class="chip ${uiState.absenceFilter === "absence" ? "active" : ""}" data-abs-filter="absence" type="button">${t("absence")}</button>
+            <button class="chip ${uiState.absenceFilter === "delay" ? "active" : ""}" data-abs-filter="delay" type="button">${t("delay")}</button>
+            <button class="chip ${uiState.absenceFilter === "earlyExit" ? "active" : ""}" data-abs-filter="earlyExit" type="button">${t("earlyExit")}</button>
+            <button class="chip ${uiState.absenceFilter === "unjustified" ? "active" : ""}" data-abs-filter="unjustified" type="button">${t("unjustified")}</button>
+          </div>
+          <button class="btn btn-primary" data-open-modal="absence" type="button">+ ${t("addAbsence")}</button>
+        </div>
+
+        ${filtered.length ? filtered.map(ev => {
+          const code = ev.type === "absence" ? "A" : ev.type === "delay" ? "R" : "U";
+          const styleMap = {
+            absence: "background:var(--grade-fail-bg);color:var(--grade-fail);",
+            delay: "background:var(--grade-warn-bg);color:var(--grade-warn);",
+            earlyExit: "background:var(--grade-neutral-bg);color:var(--grade-neutral);"
+          };
+          return `
+            <div class="event-card">
+              <div class="event-type-badge" style="${styleMap[ev.type] || styleMap.absence}">${code}</div>
+              <div class="event-body">
+                <div class="event-title">
+                  ${t(ev.type)} ${ev.time ? `<span style="font-weight:600;color:var(--text-secondary);">(${esc(ev.time)})</span>` : ""}
+                  <span class="badge ${ev.justified ? "badge-pass" : "badge-fail"}" style="margin-left:6px;">${ev.justified ? t("justified") : t("unjustified")}</span>
+                </div>
+                <div class="event-sub">${formatDate(ev.date)}${ev.reason ? ` &middot; ${esc(ev.reason)}` : ""}</div>
+              </div>
+              <div class="row-actions">
+                ${!ev.justified ? `<button class="btn btn-sm btn-success" data-justify-absence="${ev.id}" type="button">${t("justifyNow")}</button>` : ""}
+                <button class="btn-icon" data-edit-item="absence:${ev.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+                <button class="btn-icon danger" data-delete-item="absences:${ev.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+              </div>
+            </div>
+          `;
+        }).join("") : this._emptyState(Icons.absences, t("noData"), t("noAbsencesDesc"), "absence", t("addAbsence"))}
+      `;
+    },
+
+    /* ==================== 5. NOTES (NOTE) ==================== */
+    notes() {
+      const store = window.MyStudyStore;
+      const filtered = store.state.notes.filter(n => uiState.noteFilter === "all" || n.category === uiState.noteFilter)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="section-header">
+          <div class="filter-bar" style="margin:0;">
+            <button class="chip ${uiState.noteFilter === "all" ? "active" : ""}" data-note-filter="all" type="button">${t("all")}</button>
+            <button class="chip ${uiState.noteFilter === "merit" ? "active" : ""}" data-note-filter="merit" type="button">${t("merit")}</button>
+            <button class="chip ${uiState.noteFilter === "annotation" ? "active" : ""}" data-note-filter="annotation" type="button">${t("annotation")}</button>
+            <button class="chip ${uiState.noteFilter === "disciplinary" ? "active" : ""}" data-note-filter="disciplinary" type="button">${t("disciplinary")}</button>
+            <button class="chip ${uiState.noteFilter === "personal" ? "active" : ""}" data-note-filter="personal" type="button">${t("personal")}</button>
+          </div>
+          <button class="btn btn-primary" data-open-modal="note" type="button">+ ${t("addNote")}</button>
+        </div>
+
+        ${filtered.length ? filtered.map(n => {
+          const sub = n.subjectId ? store.getSubject(n.subjectId) : null;
+          return `
+            <div class="note-card ${esc(n.category)}">
+              <div class="note-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="badge ${this._noteBadgeClass(n.category)}">${t(n.category)}</span>
+                  ${sub ? `<span class="badge badge-muted" style="border-left:3px solid ${esc(sub.color)}">${esc(sub.name)}</span>` : ""}
+                  <span class="badge ${n.acknowledged ? "badge-pass" : "badge-warn"}">${n.acknowledged ? t("acknowledged") : t("unread")}</span>
+                </div>
+                <div class="row-actions">
+                  <button class="btn-icon" data-edit-item="note:${n.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+                  <button class="btn-icon danger" data-delete-item="notes:${n.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+                </div>
+              </div>
+              <div class="note-text">${esc(n.content)}</div>
+              <div class="note-footer">
+                <span><strong>${esc(n.author || "—")}</strong> &middot; ${formatDate(n.date)}</span>
+                ${!n.acknowledged ? `<button class="btn btn-sm btn-primary" data-ack-note="${n.id}" type="button">${Icons.check} ${t("acknowledge")}</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("") : this._emptyState(Icons.notes, t("noData"), t("noNotesDesc"), "note", t("addNote"))}
+      `;
+    },
+
+    _noteBadgeClass(cat) {
+      if (cat === "merit") return "badge-pass";
+      if (cat === "annotation") return "badge-warn";
+      if (cat === "disciplinary") return "badge-fail";
+      return "badge-neutral";
+    },
+
+    /* ==================== 6. TIMETABLE (ORARIO) ==================== */
+    timetable() {
+      const store = window.MyStudyStore;
+      const daysFull = t("daysFull");
+      const todayDow = new Date().getDay();
+      const schoolDays = [1, 2, 3, 4, 5, 6];
+
+      return `
+        <div class="section-header">
+          <h2 class="section-title">${Icons.timetable} ${t("timetable")}</h2>
+          <button class="btn btn-primary" data-open-modal="slot" type="button">+ ${t("addSlot")}</button>
+        </div>
+
+        <div class="timetable-grid">
+          ${schoolDays.map(d => {
+            const slots = store.state.timetable
+              .filter(s => Number(s.day) === d)
+              .sort((a, b) => a.startTime.localeCompare(b.startTime));
+            return `
+              <div class="timetable-col ${todayDow === d ? "today" : ""}">
+                <div class="timetable-day-header">
+                  <span>${daysFull[d]}</span>
+                  <button class="btn-icon" data-add-slot-day="${d}" title="${t("addSlot")}" type="button">${Icons.plus}</button>
+                </div>
+                ${slots.length ? slots.map(slot => {
+                  const sub = store.getSubject(slot.subjectId);
+                  return `
+                    <div class="timetable-slot" style="border-left-color:${esc(sub.color)}" data-edit-slot="${slot.id}">
+                      <div class="slot-time">${esc(slot.startTime)} – ${esc(slot.endTime)}</div>
+                      <div class="slot-subject">${esc(sub.name)}</div>
+                      ${slot.room ? `<div class="slot-room">${esc(slot.room)}</div>` : ""}
+                    </div>
+                  `;
+                }).join("") : `<p style="font-size:0.76rem;color:var(--text-muted);text-align:center;margin-top:20px;">—</p>`}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    },
+
+    /* ==================== 7. LESSONS (ARGOMENTI) ==================== */
+    lessons() {
+      const store = window.MyStudyStore;
+      const q = uiState.lessonSearch.trim().toLowerCase();
+      const filtered = store.state.lessons.filter(l => {
+        if (uiState.lessonSubject !== "all" && l.subjectId !== uiState.lessonSubject) return false;
+        if (q) {
+          const subName = store.getSubject(l.subjectId).name.toLowerCase();
+          if (!l.topic.toLowerCase().includes(q) && !subName.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="section-header">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="search" class="search-input" id="lesson-search-input" placeholder="${t("searchPlaceholder")}" value="${esc(uiState.lessonSearch)}" />
+            <select class="form-select" style="width:auto;min-width:170px;padding:8px 12px;font-size:0.84rem;" id="lesson-subject-filter">
+              <option value="all">${t("all")} — ${t("manageSubjects")}</option>
+              ${store.state.subjects.map(s => `<option value="${s.id}" ${uiState.lessonSubject === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
+            </select>
+          </div>
+          <button class="btn btn-primary" data-open-modal="lesson" type="button">+ ${t("addLesson")}</button>
+        </div>
+
+        ${filtered.length ? filtered.map(l => {
+          const sub = store.getSubject(l.subjectId);
+          return `
+            <div class="note-card" style="border-left-color:${esc(sub.color)}">
+              <div class="note-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="color:${esc(sub.color)}">${esc(sub.name)}</strong>
+                  <span class="badge badge-muted">${l.hours || 1}h</span>
+                  <span style="font-size:0.78rem;color:var(--text-muted);">${formatDate(l.date)}</span>
+                </div>
+                <div class="row-actions">
+                  <button class="btn-icon" data-edit-item="lesson:${l.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+                  <button class="btn-icon danger" data-delete-item="lessons:${l.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+                </div>
+              </div>
+              <div class="note-text">${esc(l.topic)}</div>
+            </div>
+          `;
+        }).join("") : this._emptyState(Icons.lessons, t("noData"), t("noLessonsDesc"), "lesson", t("addLesson"))}
+      `;
+    },
+
+    /* ==================== 8. NOTICES (BACHECA) ==================== */
+    notices() {
+      const list = window.MyStudyStore.state.notices.slice().sort((a, b) => b.date.localeCompare(a.date));
+      return `
+        <div class="section-header">
+          <h2 class="section-title">${Icons.notices} ${t("notices")}</h2>
+          <button class="btn btn-primary" data-open-modal="notice" type="button">+ ${t("addNotice")}</button>
+        </div>
+
+        ${list.length ? list.map(no => `
+          <div class="note-card" style="border-left-color:${no.read ? "var(--border-strong)" : "var(--primary)"}">
+            <div class="note-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-weight:800;font-size:0.96rem;">${esc(no.title)}</span>
+                <span class="badge badge-muted">${esc(no.category || "School")}</span>
+                <span class="badge ${no.read ? "badge-pass" : "badge-fail"}">${no.read ? t("read") : t("unread")}</span>
+              </div>
+              <div class="row-actions">
+                <button class="btn-icon" data-edit-item="notice:${no.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+                <button class="btn-icon danger" data-delete-item="notices:${no.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+              </div>
+            </div>
+            <div class="note-text">${esc(no.body)}</div>
+            <div class="note-footer">
+              <span>${formatDate(no.date)}</span>
+              ${!no.read ? `<button class="btn btn-sm btn-primary" data-read-notice="${no.id}" type="button">${Icons.check} ${t("markRead")}</button>` : ""}
+            </div>
+          </div>
+        `).join("") : this._emptyState(Icons.notices, t("noData"), t("noNoticesDesc"), "notice", t("addNotice"))}
+      `;
+    },
+
+    /* ==================== 8.5 MYSCHOOL COMMUNITY (ITALIAN SCHOOL NEWS) ==================== */
+    community() {
+      const store = window.MyStudyStore;
+      const isIt = store.state.settings.language === "it";
+      const posts = store.state.communityPosts || [];
+      const q = uiState.communitySearch.trim().toLowerCase();
+
+      const filtered = posts.filter(p => {
+        if (uiState.communityCategory === "saved" && !p.saved) return false;
+        if (uiState.communityCategory !== "all" && uiState.communityCategory !== "saved" && p.category !== uiState.communityCategory) return false;
+        if (q) {
+          const hay = [p.title, p.titleIt, p.summary, p.summaryIt, p.body, p.bodyIt, p.source, p.region].filter(Boolean).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.date.localeCompare(a.date));
+
+      const savedCount = posts.filter(p => p.saved).length;
+
+      return `
+        <section class="community-hero">
+          <div class="tricolor-bar" aria-hidden="true"></div>
+          <div class="community-hero-top">
+            <div>
+              <div class="hero-date">${t("officialPortals")} &middot; Italia</div>
+              <h2 class="hero-greeting" style="font-size:1.38rem;">${t("community")}</h2>
+              <p class="hero-meta">${t("communitySubtitle")}</p>
+            </div>
+            <button class="topbar-cta" data-open-modal="community" type="button" style="flex-shrink:0;">
+              <span>+</span>
+              <span>${t("addCommunityPost")}</span>
+            </button>
+          </div>
+          <div class="community-portals">
+            <a class="portal-chip" href="https://www.mim.gov.it" target="_blank" rel="noopener noreferrer">MIM (mim.gov.it) ${Icons.external}</a>
+            <a class="portal-chip" href="https://www.orizzontescuola.it" target="_blank" rel="noopener noreferrer">Orizzonte Scuola ${Icons.external}</a>
+            <a class="portal-chip" href="https://www.skuola.net" target="_blank" rel="noopener noreferrer">Skuola.net ${Icons.external}</a>
+            <a class="portal-chip" href="https://www.tecnicadellascuola.it" target="_blank" rel="noopener noreferrer">Tecnica della Scuola ${Icons.external}</a>
+          </div>
+        </section>
+
+        <div class="section-header" style="margin-bottom:12px;">
+          <input type="search" class="search-input" id="community-search-input" style="flex:1;max-width:340px;" placeholder="${t("searchPlaceholder")}" value="${esc(uiState.communitySearch)}" />
+          <div class="filter-bar" style="margin:0;">
+            <button class="chip ${uiState.communityCategory === "all" ? "active" : ""}" data-comm-cat="all" type="button">${t("all")}</button>
+            <button class="chip ${uiState.communityCategory === "ministry" ? "active" : ""}" data-comm-cat="ministry" type="button">${t("catMinistry")}</button>
+            <button class="chip ${uiState.communityCategory === "maturita" ? "active" : ""}" data-comm-cat="maturita" type="button">${t("catMaturita")}</button>
+            <button class="chip ${uiState.communityCategory === "studentLife" ? "active" : ""}" data-comm-cat="studentLife" type="button">${t("catStudentLife")}</button>
+            <button class="chip ${uiState.communityCategory === "orientation" ? "active" : ""}" data-comm-cat="orientation" type="button">${t("catOrientation")}</button>
+            <button class="chip ${uiState.communityCategory === "calendar" ? "active" : ""}" data-comm-cat="calendar" type="button">${t("catCalendar")}</button>
+            <button class="chip ${uiState.communityCategory === "saved" ? "active" : ""}" data-comm-cat="saved" type="button">${t("savedOnly")}${savedCount ? ` (${savedCount})` : ""}</button>
+          </div>
+        </div>
+
+        ${filtered.length ? `
+          <div class="news-grid">
+            ${filtered.map(post => this._newsCard(post, isIt)).join("")}
+          </div>
+        ` : this._emptyState(Icons.community, t("noData"), t("noCommunityDesc"), "community", t("addCommunityPost"))}
+      `;
+    },
+
+    _communityBadgeClass(cat) {
+      if (cat === "ministry") return "badge-fail";
+      if (cat === "maturita") return "badge-purple";
+      if (cat === "studentLife") return "badge-pass";
+      if (cat === "orientation") return "badge-teal";
+      if (cat === "calendar") return "badge-warn";
+      return "badge-neutral";
+    },
+
+    _communityCategoryLabel(cat) {
+      const map = {
+        ministry: "catMinistry",
+        maturita: "catMaturita",
+        studentLife: "catStudentLife",
+        orientation: "catOrientation",
+        calendar: "catCalendar"
+      };
+      return t(map[cat] || "community");
+    },
+
+    _newsCard(post, isIt) {
+      const title = (isIt && post.titleIt) ? post.titleIt : post.title;
+      const summary = (isIt && post.summaryIt) ? post.summaryIt : post.summary;
+      const body = (isIt && post.bodyIt) ? post.bodyIt : post.body;
+      const expanded = !!uiState.expandedNews[post.id];
+      const commentsOpen = !!uiState.openComments[post.id];
+      const comments = post.comments || [];
+
+      return `
+        <article class="news-card ${post.featured ? "featured" : ""}">
+          <div class="news-meta-top">
+            <div class="news-tags">
+              ${post.featured ? `<span class="badge badge-fail">${t("featuredStory")}</span>` : ""}
+              <span class="badge ${this._communityBadgeClass(post.category)}">${this._communityCategoryLabel(post.category)}</span>
+              <span class="badge badge-muted">${esc(post.source)}</span>
+              ${post.region ? `<span class="badge badge-muted">${esc(post.region)}</span>` : ""}
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span style="font-size:0.75rem;color:var(--text-muted);">${formatDate(post.date)}</span>
+              ${post.isUserPost ? `
+                <button class="btn-icon" data-edit-item="community:${post.id}" title="${t("edit")}" type="button">${Icons.edit}</button>
+                <button class="btn-icon danger" data-delete-item="communityPosts:${post.id}" title="${t("delete")}" type="button">${Icons.trash}</button>
+              ` : ""}
+            </div>
+          </div>
+
+          <h3 class="news-title">${esc(title)}</h3>
+          ${summary ? `<p class="news-summary">${esc(summary)}</p>` : ""}
+
+          ${expanded && body ? `<div class="news-full-body">${esc(body)}</div>` : ""}
+
+          <div class="news-footer">
+            <div class="news-actions">
+              <button class="news-action-btn ${post.liked ? "liked" : ""}" data-like-post="${post.id}" type="button">
+                ${post.liked ? Icons.heartFill : Icons.heart}
+                <span>${post.likes || 0}</span>
+              </button>
+              <button class="news-action-btn" data-toggle-comments="${post.id}" type="button">
+                ${Icons.comment}
+                <span>${comments.length}</span>
+              </button>
+              <button class="news-action-btn ${post.saved ? "saved" : ""}" data-save-post="${post.id}" type="button" aria-label="${t("savedOnly")}">
+                ${post.saved ? Icons.bookmarkFill : Icons.bookmark}
+              </button>
+              ${body ? `
+                <button class="news-action-btn" data-expand-news="${post.id}" type="button">
+                  ${expanded ? t("readLess") : t("readMore")}
+                </button>
+              ` : ""}
+            </div>
+            ${post.sourceUrl ? `
+              <a class="news-source-link" href="${esc(post.sourceUrl)}" target="_blank" rel="noopener noreferrer">
+                ${t("openSource")} ${Icons.external}
+              </a>
+            ` : ""}
+          </div>
+
+          ${commentsOpen ? `
+            <div class="comments-drawer">
+              ${comments.length ? comments.map(c => `
+                <div class="comment-item">
+                  <div class="comment-head">
+                    <strong>${esc(c.author)}</strong>
+                    <span>${formatDate(c.date)}</span>
+                  </div>
+                  <div>${esc(c.text)}</div>
+                </div>
+              `).join("") : `<p style="font-size:0.78rem;color:var(--text-muted);">${t("comments")}: 0</p>`}
+              <form class="comment-form" data-comment-form="${post.id}">
+                <input name="commentText" placeholder="${t("addCommentPlaceholder")}" required />
+                <button class="btn btn-sm btn-primary" type="submit">${t("postComment")}</button>
+              </form>
+            </div>
+          ` : ""}
+        </article>
+      `;
+    },
+
+    /* ==================== 9. SETTINGS & SUBJECTS ==================== */
+    settings() {
+      const s = window.MyStudyStore.state.settings;
+      const subjects = window.MyStudyStore.state.subjects;
+      return `
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">${t("studentProfile")} ${s.username ? `<span class="badge badge-muted">@${esc(s.username)}</span>` : ""}</div>
+              <button class="btn btn-sm btn-danger" id="settings-logout-btn" type="button">${Icons.logout} ${t("logout")}</button>
+            </div>
+            <form id="profile-settings-form">
+              <div class="form-group">
+                <label class="form-label">${t("studentName")}</label>
+                <input class="form-input" name="studentName" value="${esc(s.studentName)}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${t("className")}</label>
+                <input class="form-input" name="className" value="${esc(s.className)}" />
+              </div>
+              <div class="form-grid" style="margin-bottom:14px;">
+                <div class="form-group">
+                  <label class="form-label">${t("schoolName")}</label>
+                  <input class="form-input" name="schoolName" value="${esc(s.schoolName)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">${t("schoolYear")}</label>
+                  <input class="form-input" name="schoolYear" value="${esc(s.schoolYear)}" />
+                </div>
+              </div>
+              <div class="form-grid" style="margin-bottom:14px;">
+                <div class="form-group">
+                  <label class="form-label">${t("passingThreshold")}</label>
+                  <input class="form-input" type="number" step="0.5" min="1" max="10" name="passingGrade" value="${esc(s.passingGrade)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">${t("targetAvg")}</label>
+                  <input class="form-input" type="number" step="0.5" min="1" max="10" name="targetAverage" value="${esc(s.targetAverage)}" />
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit">${t("save")}</button>
+            </form>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${t("manageSubjects")} (${subjects.length})</div>
+                <button class="btn btn-sm btn-primary" data-open-modal="subject" type="button">+ ${t("addSubject")}</button>
+              </div>
+              <div class="subject-pill-list">
+                ${subjects.length ? subjects.map(sub => `
+                  <div class="subject-manage-row">
+                    <span class="color-swatch" style="background:${esc(sub.color)}"></span>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-weight:700;font-size:0.88rem;">${esc(sub.name)}</div>
+                      <div style="font-size:0.75rem;color:var(--text-secondary);">${esc(sub.teacher || "")}</div>
+                    </div>
+                    <button class="btn-icon" data-edit-item="subject:${sub.id}" type="button">${Icons.edit}</button>
+                    <button class="btn-icon danger" data-delete-item="subjects:${sub.id}" type="button">${Icons.trash}</button>
+                  </div>
+                `).join("") : `<p style="font-size:0.84rem;color:var(--text-secondary);">${t("noSubjectsDesc")}</p>`}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${t("dataManagement")}</div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button class="btn btn-secondary" id="export-json-btn" type="button">${t("exportData")}</button>
+                <label class="btn btn-secondary" style="cursor:pointer;">
+                  ${t("importData")}
+                  <input type="file" id="import-json-input" accept="application/json" style="display:none;" />
+                </label>
+                <button class="btn btn-danger" id="clear-all-btn" type="button">${t("clearAll")}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+
+    _emptyState(icon, title, desc, modalType, btnLabel) {
+      return `
+        <div class="card empty-state">
+          <div class="empty-icon">${icon}</div>
+          <div class="empty-title">${title}</div>
+          <div class="empty-desc">${desc}</div>
+          <button class="btn btn-primary" data-open-modal="${modalType}" type="button">+ ${btnLabel}</button>
+        </div>
+      `;
+    }
+  };
+})();

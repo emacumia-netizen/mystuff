@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MyStudy — Electronic School Register</title>
+  <meta name="description" content="MyStudy — Personal school register inspired by ClasseViva. Track grades, homework, absences, notes, timetable, and lessons." />
+  <meta name="theme-color" content="#C62828" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MyStudy" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/public/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/public/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/public/icon-512.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Authentication Screen (Login / Create Account) -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-topbar">
+      <button class="auth-pill-btn" id="auth-lang-btn" type="button" title="Switch EN / IT">
+        <span id="auth-lang-label">EN</span>
+      </button>
+      <button class="auth-pill-btn" id="auth-theme-btn" type="button" title="Toggle Dark / Light Mode">
+        <span id="auth-theme-icon"></span>
+      </button>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-card-hero">
+        <div class="auth-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <h1 class="auth-brand">MyStudy</h1>
+        <p class="auth-tagline" id="auth-tagline">Your personal ClasseViva-style electronic school register</p>
+      </div>
+
+      <div class="auth-body">
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" id="auth-tab-signup" data-auth-tab="signup" type="button" role="tab">Create Account</button>
+          <button class="auth-tab" id="auth-tab-login" data-auth-tab="login" type="button" role="tab">Sign In</button>
+        </div>
+
+        <div class="auth-error hidden" id="auth-error" role="alert"></div>
+
+        <!-- Sign Up Form -->
+        <form id="signup-form" class="auth-form">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label" data-i18n="username">Username</label>
+              <input class="form-input" name="username" required minlength="3" autocomplete="username" placeholder="e.g. marco.rossi" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="password">Password</label>
+              <input class="form-input" type="password" name="password" required minlength="4" autocomplete="new-password" placeholder="Min. 4 characters" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="fullName">Full Name</label>
+            <input class="form-input" name="name" required autocomplete="name" placeholder="e.g. Marco Rossi" />
+          </div>
+          <div class="form-grid" style="margin-bottom:16px;">
+            <div class="form-group">
+              <label class="form-label" data-i18n="schoolLabel">School</label>
+              <input class="form-input" name="school" required placeholder="e.g. Liceo Galilei" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="gradeClassLabel">Grade / Class</label>
+              <input class="form-input" name="grade" required placeholder="e.g. 4ª B / 11th Grade" />
+            </div>
+          </div>
+          <button class="btn btn-primary auth-submit-btn" type="submit" data-i18n="signupBtn">Create My Account</button>
+          <p class="auth-switch-hint">
+            <span data-i18n="alreadyHaveAccount">Already have an account?</span>
+            <button type="button" class="auth-link-btn" data-auth-tab="login" data-i18n="switchToLogin">Sign in</button>
+          </p>
+        </form>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form hidden">
+          <div class="form-group">
+            <label class="form-label" data-i18n="username">Username</label>
+            <input class="form-input" name="username" required autocomplete="username" placeholder="Your username" />
+          </div>
+          <div class="form-group" style="margin-bottom:18px;">
+            <label class="form-label" data-i18n="password">Password</label>
+            <input class="form-input" type="password" name="password" required autocomplete="current-password" placeholder="Your password" />
+          </div>
+          <button class="btn btn-primary auth-submit-btn" type="submit" data-i18n="loginBtn">Sign In to MyStudy</button>
+          <p class="auth-switch-hint">
+            <span data-i18n="noAccountYet">New to MyStudy?</span>
+            <button type="button" class="auth-link-btn" data-auth-tab="signup" data-i18n="switchToSignup">Create an account</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell hidden">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">MyStudy</span>
+          <span class="brand-subtitle" id="sidebar-year">2026/2027</span>
+        </div>
+      </div>
+
+      <div class="sidebar-student" id="sidebar-student" role="button" tabindex="0" title="Edit student profile">
+        <div class="student-avatar" id="sidebar-avatar">MS</div>
+        <div class="student-info">
+          <div class="student-name" id="sidebar-student-name">Student</div>
+          <div class="student-class" id="sidebar-student-class">Class</div>
+        </div>
+      </div>
+
+      <button class="sidebar-add-btn" id="sidebar-add-btn" type="button">
+        <span class="plus-icon" aria-hidden="true">+</span>
+        <span data-i18n="quickAdd">Add New</span>
+      </button>
+
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button class="footer-pill" id="sidebar-theme-btn" type="button" title="Toggle Dark/Light Theme">
+          <span class="theme-icon" id="sidebar-theme-icon"></span>
+          <span id="sidebar-theme-label">Dark Mode</span>
+        </button>
+        <button class="footer-pill" id="sidebar-lang-btn" type="button" title="Switch Language (EN/IT)">
+          <span id="sidebar-lang-label">IT</span>
+        </button>
+        <button class="footer-pill footer-logout" id="sidebar-logout-btn" type="button" title="Log Out" aria-label="Log Out">
+          <span id="sidebar-logout-icon"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Crimson App Bar -->
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="mobile-profile-btn" type="button" aria-label="Profile & Settings">
+            <span class="mobile-avatar" id="mobile-avatar">MS</span>
+          </button>
+          <div class="topbar-title-group">
+            <h1 class="topbar-title" id="topbar-title">MyStudy</h1>
+            <p class="topbar-subtitle" id="topbar-subtitle">Dashboard</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="topbar-hide-avg-btn" type="button" title="Hide/Show Grade Averages" aria-label="Toggle Grade Averages">
+            <span id="topbar-eye-icon"></span>
+          </button>
+          <button class="icon-btn" id="topbar-lang-btn" type="button" title="Switch EN / IT" aria-label="Switch Language">
+            <span class="lang-chip" id="topbar-lang-label">EN</span>
+          </button>
+          <button class="icon-btn" id="topbar-theme-btn" type="button" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+            <span id="topbar-theme-icon"></span>
+          </button>
+          <button class="topbar-cta desktop-only" id="topbar-add-btn" type="button">
+            <span>+</span>
+            <span data-i18n="add">Add</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active View Container -->
+      <main class="content" id="main-content" tabindex="-1"></main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile Navigation"></nav>
+
+    <!-- Floating Quick-Add (+) Button & Speed Dial -->
+    <div class="fab-backdrop" id="fab-backdrop"></div>
+    <div class="fab-container" id="fab-container">
+      <div class="fab-menu" id="fab-menu" role="menu" aria-label="Quick Add Menu"></div>
+      <button class="fab-btn" id="fab-btn" type="button" aria-label="Add new item" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Layer -->
+    <div class="modal-overlay" id="modal-overlay" aria-hidden="true">
+      <div class="modal-dialog" id="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <div class="modal-header-left">
+            <span class="modal-badge-icon" id="modal-badge-icon"></span>
+            <h2 class="modal-title" id="modal-title">Add</h2>
+          </div>
+          <button class="modal-close" id="modal-close" type="button" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  </div>
+
+  <!-- Scripts (works both via local server and directly via file://) -->
+  <script src="js/i18n.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

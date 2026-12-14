@@ -1,0 +1,6 @@
+# Build output & runtime local credentials
+dist/
+data/
+node_modules/
+.DS_Store
+*.log
