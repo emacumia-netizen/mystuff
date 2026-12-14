@@ -38,7 +38,7 @@ function copyRecursive(src, dest) {
 
 console.log("1. Checking JavaScript syntax...");
 const jsFiles = [
-  "server.js",
+  "scripts/dev-server.js",
   "sw.js",
   "js/i18n.js",
   "js/icons.js",

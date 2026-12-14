@@ -4,7 +4,7 @@
   "description": "MyStudy — ClasseViva-inspired Electronic School Register PWA",
   "private": true,
   "scripts": {
-    "start": "node server.js",
+    "start": "node scripts/dev-server.js",
     "build": "node scripts/build.js"
   }
 }

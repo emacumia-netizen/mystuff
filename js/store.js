@@ -5,6 +5,9 @@
   const LOCAL_DB_KEY = "mystudy_local_accounts_v2";
 
   const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+  const isLocalDevServer =
+    (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") &&
+    window.location.protocol === "http:";
 
   function offsetDate(days) {
     const d = new Date();
@@ -231,7 +234,7 @@
   }
 
   let syncTimer = null;
-  let serverApiAvailable = isHttp;
+  let serverApiAvailable = isLocalDevServer;
 
   async function tryApiFetch(url, options) {
     if (!serverApiAvailable) return null;
