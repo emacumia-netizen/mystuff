@@ -270,7 +270,7 @@
 
     renderFabMenu() {
       const actions = [
-        { type: "scan", label: t("scanPhoto"), icon: Icons.camera, color: "#b71c1c" },
+        { type: "scan", label: t("scanPhoto"), icon: Icons.fileJson, color: "#b71c1c" },
         { type: "grade", label: t("addGrade"), icon: Icons.grades, color: "#2e7d32" },
         { type: "agenda", label: t("addHomework"), icon: Icons.agenda, color: "#c62828" },
         { type: "absence", label: t("addAbsence"), icon: Icons.absences, color: "#ef6c00" },

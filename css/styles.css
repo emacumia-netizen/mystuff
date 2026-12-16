@@ -2918,6 +2918,108 @@ button {
   gap: 12px;
 }
 
+/* JSON Import Wizard & Help Schema Guide */
+.json-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.json-help-btn {
+  flex-shrink: 0;
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.json-help-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.json-upload-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.json-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.json-paste-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.json-help-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.json-schema-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.schema-field-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.schema-field-row code {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 0.76rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.schema-field-row span {
+  color: var(--text-secondary);
+}
+
+.json-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+
+.json-code-block {
+  padding: 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-height: 260px;
+  overflow-y: auto;
+  color: var(--text);
+}
+
 @media (max-width: 1024px) {
   .cv-shortcuts {
     grid-template-columns: repeat(3, 1fr);

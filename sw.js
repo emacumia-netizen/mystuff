@@ -1,5 +1,5 @@
 /* MyStudy Service Worker — Offline App Shell & Smart Caching */
-const CACHE_NAME = "mystudy-pwa-v4";
+const CACHE_NAME = "mystudy-pwa-v5";
 
 const APP_SHELL_ASSETS = [
   "/",

@@ -702,6 +702,107 @@
       this.save();
     },
 
+    /* Selective replacement from 4-step Myke JSON Import (only replaces steps that were provided; skipped steps remain untouched) */
+    importFromJsonSteps(payload) {
+      const st = this.state;
+      const palette = ["#c62828", "#1565c0", "#2e7d32", "#6a1b9a", "#ef6c00", "#00796b", "#0277bd", "#ad1457", "#455a64", "#5d4037", "#00838f", "#283593"];
+
+      const getOrCreateSubjectId = name => {
+        const clean = String(name || "").trim();
+        if (!clean) return "";
+        const found = st.subjects.find(s => s.name.toLowerCase() === clean.toLowerCase());
+        if (found) return found.id;
+        const newSub = {
+          id: uid("sub"),
+          name: clean,
+          teacher: "",
+          color: palette[st.subjects.length % palette.length]
+        };
+        st.subjects.push(newSub);
+        return newSub.id;
+      };
+
+      // Step 1: Grades — replace old grades if provided
+      if (Array.isArray(payload.grades)) {
+        const newGrades = [];
+        payload.grades.forEach(g => {
+          const subjectId = getOrCreateSubjectId(g.subject || "Generale");
+          const numericVal = typeof g.value === "number" && !isNaN(g.value) ? g.value : null;
+          const parsed = this.parseGradeInput(g.display || numericVal);
+          const finalVal = numericVal != null ? Math.min(10, Math.max(1, numericVal)) : (parsed ? parsed.value : null);
+          if (finalVal == null) return;
+          newGrades.push({
+            id: uid("g"),
+            subjectId,
+            value: finalVal,
+            display: String(g.display || (parsed ? parsed.display : finalVal)),
+            type: ["written", "oral", "practical"].includes(g.type) ? g.type : "written",
+            term: Number(g.term) === 2 ? 2 : 1,
+            date: g.date || offsetDate(0),
+            description: String(g.description || "").trim(),
+            countsInAvg: g.countsInAvg !== false
+          });
+        });
+        st.grades = newGrades;
+      }
+
+      // Step 2: Absences & Delays — replace old absences if provided
+      if (Array.isArray(payload.absences)) {
+        st.absences = payload.absences.map(a => ({
+          id: uid("ab"),
+          type: ["absence", "delay", "earlyExit", "partialAbsence"].includes(a.type) ? a.type : "absence",
+          date: a.date || offsetDate(0),
+          time: String(a.time || "").trim(),
+          reason: String(a.reason || "").trim(),
+          justified: !!a.justified
+        }));
+      }
+
+      // Step 3: Reminders (Promemoria) — replace existing reminders if provided
+      if (Array.isArray(payload.reminders)) {
+        const keepOtherAgenda = st.agenda.filter(item => item.kind !== "reminder" && item.kind !== "exam");
+        const importedReminders = payload.reminders.map(r => ({
+          id: uid("a"),
+          subjectId: getOrCreateSubjectId(r.subject || "Generale"),
+          kind: r.kind === "exam" ? "exam" : "reminder",
+          title: String(r.title || "Promemoria").trim(),
+          details: String(r.details || "").trim(),
+          dueDate: r.dueDate || offsetDate(1),
+          priority: ["low", "medium", "high"].includes(r.priority) ? r.priority : "medium",
+          done: !!r.done
+        }));
+        st.agenda = [...importedReminders, ...keepOtherAgenda];
+      }
+
+      // Step 4: Homework (Compiti) — replace existing homework/projects if provided
+      if (Array.isArray(payload.homework)) {
+        const keepOtherAgenda = st.agenda.filter(item => item.kind !== "homework" && item.kind !== "project");
+        const importedHw = payload.homework.map(h => ({
+          id: uid("a"),
+          subjectId: getOrCreateSubjectId(h.subject || "Generale"),
+          kind: h.kind === "project" ? "project" : "homework",
+          title: String(h.title || "Compito").trim(),
+          details: String(h.details || "").trim(),
+          dueDate: h.dueDate || offsetDate(1),
+          priority: ["low", "medium", "high"].includes(h.priority) ? h.priority : "medium",
+          done: !!h.done
+        }));
+        st.agenda = [...importedHw, ...keepOtherAgenda];
+      }
+
+      // Prune subjects that are no longer referenced by any grade, agenda, lesson, note, or timetable slot
+      const usedSubjectIds = new Set([
+        ...st.grades.map(x => x.subjectId),
+        ...st.agenda.map(x => x.subjectId),
+        ...st.lessons.map(x => x.subjectId),
+        ...st.notes.map(x => x.subjectId),
+        ...st.timetable.map(x => x.subjectId)
+      ]);
+      st.subjects = st.subjects.filter(s => usedSubjectIds.has(s.id));
+
+      this.save();
+    },
+
     exportJSON() {
       return JSON.stringify(this.state, null, 2);
     },
