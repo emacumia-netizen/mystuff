@@ -954,6 +954,11 @@
       `;
     },
 
+    /* ==================== 8.6 MYKE AI STUDY COACH ==================== */
+    myke() {
+      return window.MykeCoach.renderView();
+    },
+
     /* ==================== 9. SETTINGS & SUBJECTS ==================== */
     settings() {
       const s = window.MyStudyStore.state.settings;

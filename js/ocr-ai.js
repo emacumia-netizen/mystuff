@@ -1,16 +1,17 @@
-/* MyStudy AI Photo Scan — Free Client-Side OCR (Tesseract.js) + Italian School Parser + Guided Bot Chat */
+/* Myke — Data Collection AI Assistant ("Scatta foto")
+   Step-by-step screenshot OCR (free Tesseract.js) + always-on natural chat input + mandatory confirmation */
 (function () {
   const TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 
   const KNOWN_SUBJECTS = [
-    "Matematica", "Mathematics",
+    "Matematica", "Mathematics", "Mate",
     "Italiano", "Letteratura Italiana", "Italian Literature",
     "Inglese", "Lingua Inglese", "English",
     "Fisica", "Physics",
     "Storia", "History",
     "Filosofia", "Philosophy",
     "Scienze", "Scienze Naturali", "Natural Sciences",
-    "Informatica", "Computer Science",
+    "Informatica", "Computer Science", "Info",
     "Latino", "Greco",
     "Arte", "Storia dell'Arte", "Disegno e Storia dell'Arte", "Disegno",
     "Educazione Fisica", "Scienze Motorie", "Motoria",
@@ -20,6 +21,12 @@
     "Musica", "Tecnologia", "Educazione Civica",
     "Sistemi e Reti", "TPSIT", "Telecomunicazioni", "Elettrotecnica", "Meccanica"
   ];
+
+  const SUBJECT_ALIASES = {
+    mate: "Matematica",
+    info: "Informatica",
+    motoria: "Educazione Fisica"
+  };
 
   const MONTHS_MAP = {
     gen: 1, gennaio: 1, jan: 1, january: 1,
@@ -36,34 +43,44 @@
     dic: 12, dicembre: 12, dec: 12, december: 12
   };
 
+  const WEEKDAYS_IT = {
+    domenica: 0, sunday: 0,
+    lunedì: 1, lunedi: 1, monday: 1,
+    martedì: 2, martedi: 2, tuesday: 2,
+    mercoledì: 3, mercoledi: 3, wednesday: 3,
+    giovedì: 4, giovedi: 4, thursday: 4,
+    venerdì: 5, venerdi: 5, friday: 5,
+    sabato: 6, saturday: 6
+  };
+
   const STEPS = [
     {
       id: "grades",
-      labelIt: "Voti e Medie",
-      labelEn: "Grades & Averages",
-      promptIt: "Ciao! Sono l'assistente AI di MyStudy. Partiamo dal passo 1/4: scatta una foto o carica uno screenshot dei tuoi **Voti e Medie** dal tuo registro elettronico. Riconoscerò materie, voti singoli (7+, 6½, 8-, decimali), tipo di prova, date e medie.",
-      promptEn: "Hi! I'm MyStudy's AI Assistant. Step 1/4: take a photo or upload a screenshot of your **Grades & Averages** from your school register. I'll extract subjects, individual grades (7+, 6½, 8-, decimals), dates, and averages."
+      labelIt: "1. Voti e Medie",
+      labelEn: "1. Grades & Averages",
+      promptIt: "Ciao! Sono **Myke**, il tuo assistente per importare i dati nel registro.\n\n**Passo 1/4 — Voti e Medie:** mandami uno **screenshot** (o scatta una foto) della schermata voti. Se qualcosa non si legge bene, **scrivimelo direttamente qui in chat** (es. *\"Matematica 8+ scritto ieri, Fisica 6 e mezzo orale, media storia 7.5\"*) e lo capisco subito!",
+      promptEn: "Hi! I'm **Myke**, your assistant for importing school register data.\n\n**Step 1/4 — Grades & Averages:** send me a **screenshot** or photo of your grades. If anything is unclear, just **type it directly in chat** (e.g. *\"Math 8+ written yesterday, Physics 6.5 oral\"*) and I'll add it right away!"
     },
     {
       id: "absences",
-      labelIt: "Assenze e Ritardi",
-      labelEn: "Absences & Delays",
-      promptIt: "Passo 2/4: scatta una foto o carica lo screenshot di **Assenze, Ritardi, Uscite anticipate e Assenze parziali** (es. Libretto Web). Se non ne hai, premi **Salta passaggio**.",
-      promptEn: "Step 2/4: take a photo or upload your **Absences, Late Arrivals, Early Exits & Partial Absences** screen. If you don't have any, tap **Skip Step**."
+      labelIt: "2. Assenze e Ritardi",
+      labelEn: "2. Absences & Delays",
+      promptIt: "**Passo 2/4 — Assenze, Ritardi, Uscite e Assenze Parziali:** inviami lo screen del libretto presenze oppure scrivimi in chat (es. *\"Ritardo alle 8:20 il 10/12 da giustificare bus, assenza parziale ieri alle 11:00 visita\"*). Se non ne hai, premi **Avanti**.",
+      promptEn: "**Step 2/4 — Absences, Delays, Early Exits & Partial Absences:** upload your attendance screenshot or type them here in chat (e.g. *\"Late arrival 08:20 on 10/12 unjustified bus\"*). Tap **Next** to skip."
     },
     {
       id: "agenda",
-      labelIt: "Compiti e Verifiche",
-      labelEn: "Homework & Exams",
-      promptIt: "Passo 3/4: carica una foto o screenshot della tua **Agenda / Compiti e Verifiche** per importare scadenze, esercizi e verifiche programmate, oppure premi **Salta passaggio**.",
-      promptEn: "Step 3/4: upload a photo or screenshot of your **Agenda / Homework & Exams** to import assignments and tests, or tap **Skip Step**."
+      labelIt: "3. Compiti e Verifiche",
+      labelEn: "3. Homework & Exams",
+      promptIt: "**Passo 3/4 — Compiti e Verifiche:** manda lo screen della tua Agenda o scrivimi direttamente in chat (es. *\"Domani verifica di storia sulla rivoluzione francese, venerdì compiti di matematica pag 214\"*). Se vuoi saltare, premi **Avanti**.",
+      promptEn: "**Step 3/4 — Homework & Exams:** send your Agenda screenshot or type directly in chat (e.g. *\"Tomorrow history exam French Revolution, Friday math homework p. 214\"*). Tap **Next** to skip."
     },
     {
       id: "notes",
-      labelIt: "Note e Annotazioni",
-      labelEn: "Notes & Merits",
-      promptIt: "Ultimo passo (4/4): carica una foto delle **Note disciplinari, Annotazioni o Note di merito**, oppure premi **Riepilogo e Importa** per verificare tutto prima di salvare nel registro!",
-      promptEn: "Final step (4/4): upload a photo of your **Disciplinary Notes, Teacher Annotations, or Merits**, or tap **Review & Import** to inspect everything before saving!"
+      labelIt: "4. Note e Meriti",
+      labelEn: "4. Notes & Merits",
+      promptIt: "**Passo 4/4 — Note, Annotazioni e Meriti:** carica lo screen delle note o scrivimele qui in chat (es. *\"Nota di merito Prof. Conti per ottimo lavoro\"*). Quando hai finito, premi **Riepilogo e Importa**!",
+      promptEn: "**Step 4/4 — Notes, Annotations & Merits:** upload your notes screenshot or type them in chat. When ready, tap **Review & Import**!"
     }
   ];
 
@@ -79,7 +96,14 @@
     return window.MyStudyStore.offsetDate(0);
   }
 
-  /* ==================== 1. FREE OCR LOADER & PREPROCESSOR ==================== */
+  function nextWeekdayIso(targetDow) {
+    const now = new Date();
+    let diff = (targetDow - now.getDay() + 7) % 7;
+    if (diff === 0) diff = 7;
+    return window.MyStudyStore.offsetDate(diff);
+  }
+
+  /* ==================== 1. FREE OCR ENGINE (Tesseract.js) ==================== */
   let tesseractLoadPromise = null;
 
   function loadTesseract() {
@@ -91,26 +115,25 @@
       script.async = true;
       script.onload = () => {
         if (window.Tesseract) resolve(window.Tesseract);
-        else reject(new Error("Tesseract loaded without global object"));
+        else reject(new Error("OCR non inizializzato."));
       };
       script.onerror = () => {
         tesseractLoadPromise = null;
-        reject(new Error("Impossibile caricare il motore OCR gratuito (verifica la connessione Internet). Puoi comunque incollare o scrivere il testo manualmente qui sotto."));
+        reject(new Error("Non riesco a scaricare il motore OCR offline. Nessun problema: scrivimi i dati direttamente qui sotto in chat e li capisco subito!"));
       };
       document.head.appendChild(script);
     });
     return tesseractLoadPromise;
   }
 
-  /* Enhance photo contrast & resolution on canvas before running OCR */
   function preprocessImageFile(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         try {
-          const maxDim = 1800;
-          const minDim = 900;
+          const maxDim = 2000;
+          const minDim = 1000;
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
           const largest = Math.max(w, h);
@@ -119,7 +142,7 @@
             w = Math.round(w * scale);
             h = Math.round(h * scale);
           } else if (largest < minDim && largest > 0) {
-            const scale = Math.min(2, minDim / largest);
+            const scale = Math.min(2.2, minDim / largest);
             w = Math.round(w * scale);
             h = Math.round(h * scale);
           }
@@ -130,26 +153,35 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
 
-          // Gentle grayscale + contrast boost for phone photos & screenshots
+          // Adaptive grayscale + contrast (handles both light and dark screenshots!)
           const imgData = ctx.getImageData(0, 0, w, h);
           const d = imgData.data;
-          const contrast = 1.25;
+          let sumLum = 0;
+          const step = Math.max(4, Math.floor(d.length / 40000) * 4);
+          let samples = 0;
+          for (let i = 0; i < d.length; i += step) {
+            sumLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            samples++;
+          }
+          const isDarkScreenshot = samples > 0 && (sumLum / samples) < 115;
+
+          const contrast = 1.3;
           for (let i = 0; i < d.length; i += 4) {
-            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            if (isDarkScreenshot) lum = 255 - lum; // Invert dark-mode screenshots to black text on white!
             const adj = Math.max(0, Math.min(255, (lum - 128) * contrast + 128));
             d[i] = d[i + 1] = d[i + 2] = adj;
           }
           ctx.putImageData(imgData, 0, 0);
 
-          const processedUrl = canvas.toDataURL("image/png");
-          resolve({ previewUrl: url, processedUrl });
-        } catch (err) {
+          resolve({ previewUrl: url, processedUrl: canvas.toDataURL("image/png") });
+        } catch {
           resolve({ previewUrl: url, processedUrl: url });
         }
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error("Impossibile leggere l'immagine selezionata."));
+        reject(new Error("Impossibile leggere questa immagine."));
       };
       img.src = url;
     });
@@ -167,9 +199,33 @@
     return (result && result.data && result.data.text) ? result.data.text : "";
   }
 
-  /* ==================== 2. INTELLIGENT ITALIAN SCHOOL REGISTER PARSER ==================== */
+  /* ==================== 2. NATURAL LANGUAGE + MULTI-LINE OCR PARSER ==================== */
+  function normalizeSpokenItalian(text) {
+    return String(text || "")
+      .replace(/\b(10|[1-9])\s+e\s+mezzo\b/gi, "$1½")
+      .replace(/\b(10|[1-9])\s+mezzo\b/gi, "$1½")
+      .replace(/\b(10|[1-9])\s+pi[uù]\b/gi, "$1+")
+      .replace(/\b(10|[1-9])\s+meno\b/gi, "$1-")
+      .replace(/\balle\s+(\d{1,2})\s+e\s+mezza\b/gi, "alle $1:30")
+      .replace(/\balle\s+(\d{1,2})(?!\s*[:.]\d)\b/gi, "alle $1:00")
+      .replace(/\bdieci\b/gi, "10")
+      .replace(/\bnove\b/gi, "9")
+      .replace(/\botto\b/gi, "8")
+      .replace(/\bsette\b/gi, "7")
+      .replace(/\bsei\b/gi, "6")
+      .replace(/\bcinque\b/gi, "5")
+      .replace(/\bquattro\b/gi, "4");
+  }
+
   function extractDateFromLine(line, fallbackIso) {
+    const lower = line.toLowerCase();
     const yearNow = new Date().getFullYear();
+
+    // Relative dates in natural chat
+    if (/\b(dopodomani)\b/i.test(lower)) return window.MyStudyStore.offsetDate(2);
+    if (/\b(domani|tomorrow)\b/i.test(lower)) return window.MyStudyStore.offsetDate(1);
+    if (/\b(ieri|yesterday)\b/i.test(lower)) return window.MyStudyStore.offsetDate(-1);
+    if (/\b(oggi|today)\b/i.test(lower)) return window.MyStudyStore.offsetDate(0);
 
     // YYYY-MM-DD
     const isoM = line.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
@@ -177,7 +233,7 @@
       return `${isoM[1]}-${String(isoM[2]).padStart(2, "0")}-${String(isoM[3]).padStart(2, "0")}`;
     }
 
-    // DD/MM/YYYY or DD/MM/YY or DD/MM (slash dates)
+    // DD/MM/YYYY or DD/MM/YY or DD/MM
     for (const m of line.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g)) {
       const dd = Number(m[1]);
       const mm = Number(m[2]);
@@ -188,7 +244,7 @@
       }
     }
 
-    // DD-MM-YYYY or DD.MM.YYYY (3-part dates with dash or dot)
+    // DD-MM-YYYY or DD.MM.YYYY
     for (const m of line.matchAll(/\b(\d{1,2})[.-](\d{1,2})[.-](\d{2,4})\b/g)) {
       const dd = Number(m[1]);
       const mm = Number(m[2]);
@@ -210,7 +266,24 @@
       }
     }
 
+    // Weekday name (e.g. "venerdì", "lunedì")
+    for (const [wName, dow] of Object.entries(WEEKDAYS_IT)) {
+      const re = new RegExp(`(?:^|[^a-zàèéìòù])${wName}(?:$|[^a-zàèéìòù])`, "i");
+      if (re.test(lower)) return nextWeekdayIso(dow);
+    }
+
     return fallbackIso || todayIso();
+  }
+
+  function hasExplicitDate(line) {
+    const lower = line.toLowerCase();
+    if (/(?:^|[^a-zàèéìòù])(oggi|ieri|domani|dopodomani|today|yesterday|tomorrow|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)(?:$|[^a-zàèéìòù])/i.test(lower)) return true;
+    if (/\b20\d{2}[-/]\d{1,2}[-/]\d{1,2}\b/.test(line)) return true;
+    if (/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/.test(line)) return true;
+    if (/\b\d{1,2}[.-]\d{1,2}[.-]\d{2,4}\b/.test(line)) return true;
+    const wm = line.match(/\b(\d{1,2})\s+([a-zA-Zàèéìòù]{3,10})\b/i);
+    if (wm && MONTHS_MAP[wm[2].toLowerCase()]) return true;
+    return false;
   }
 
   function extractTimeFromLine(line) {
@@ -233,23 +306,31 @@
         }
       }
     }
-    return best ? best.sub : null;
+    if (!best) return null;
+    return SUBJECT_ALIASES[best.sub.toLowerCase()] || best.sub;
+  }
+
+  function stripDatesFromLine(line) {
+    return line
+      .replace(/\b(dopodomani|domani|ieri|oggi|tomorrow|yesterday|today)\b/gi, " ")
+      .replace(/\b20\d{2}[-/]\d{1,2}[-/]\d{1,2}\b/g, " ")
+      .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, " ")
+      .replace(/\b\d{1,2}[.-]\d{1,2}[.-]\d{2,4}\b/g, " ")
+      .replace(/\b\d{1,2}\s+(?:gen|gennaio|feb|febbraio|mar|marzo|apr|aprile|mag|maggio|giu|giugno|lug|luglio|ago|agosto|set|sett|settembre|ott|ottobre|nov|novembre|dic|dicembre|jan|january|february|march|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|november|dec|december)\b(?:\s+20\d{2})?/gi, " ");
   }
 
   function extractGradeToken(textWithoutDates) {
-    // Strip times like 08:20 before searching for grade numbers
     const cleaned = textWithoutDates
       .replace(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g, " ")
       .replace(/\bp(?:ag)?\.?\s*\d+(?:\s*[-–]\s*\d+)?/gi, " ")
-      .replace(/\bn\.?\s*\d+(?:\s*[-–]\s*\d+)?/gi, " ")
+      .replace(/\b(?:es|n)\.?\s*\d+(?:\s*[-–]\s*\d+)?/gi, " ")
       .replace(/\b\d+\s*(?:ore|h|min|minuti|%)\b/gi, " ");
 
-    // Match Italian grade formats: 10, 9½, 7 1/2, 8+, 7-, 7.5, 7,25, 6.75
     const patterns = [
       /\b(10|[1-9])\s*(?:½|1\/2)(?=\s|$|[,;.)|])/,
       /\b(10|[1-9])\s*([+-])(?=\s|$|[,;.)|])/,
       /\b(10(?:[.,]0{1,2})?|[1-9][.,]\d{1,2})\b/,
-      /(?:voto|valutazione|media|scritto|orale|pratico|verifica|test|interrogazione)\s*[:\-]?\s*(10|[1-9])\b/i,
+      /(?:voto|preso|valutazione|media|scritto|orale|pratico|verifica|test|interrogazione)\s*[:\-]?\s*(10|[1-9])\b/i,
       /(?:^|\s|[:\-|])(10|[1-9])(?=\s|$|[,;.)|])/
     ];
 
@@ -268,15 +349,33 @@
     return null;
   }
 
-  function stripDatesFromLine(line) {
-    return line
-      .replace(/\b20\d{2}[-/]\d{1,2}[-/]\d{1,2}\b/g, " ")
-      .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, " ")
-      .replace(/\b\d{1,2}[.-]\d{1,2}[.-]\d{2,4}\b/g, " ")
-      .replace(/\b\d{1,2}\s+(?:gen|gennaio|feb|febbraio|mar|marzo|apr|aprile|mag|maggio|giu|giugno|lug|luglio|ago|agosto|set|sett|settembre|ott|ottobre|nov|novembre|dic|dicembre|jan|january|february|march|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|november|dec|december)\b(?:\s+20\d{2})?/gi, " ");
+  /* Split natural-language chat messages into clean logical clauses without breaking decimal commas like 7,5 */
+  function splitIntoUnits(rawText, isNaturalChat) {
+    const normalized = normalizeSpokenItalian(rawText).replace(/\r/g, "\n");
+    const rawLines = normalized.split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(l => l.length >= 1);
+
+    if (!isNaturalChat) {
+      // Multi-line OCR merging: if a line is ONLY a grade (e.g. "8+" or "7½") and next/prev line has subject, keep rolling context!
+      return rawLines;
+    }
+
+    // For natural chat input, also split on ";" or ", " (when NOT between digits like 7,5) or " e " before a new subject/keyword
+    const units = [];
+    for (const line of rawLines) {
+      const bySemi = line.split(/\s*;\s*|\s*,\s+(?!\d)/);
+      for (const part of bySemi) {
+        // Split on " e " when followed by a subject, grade keyword, absence keyword, or homework keyword
+        const subParts = part.split(/\s+e\s+(?=(?:ho\s+preso|preso|voto|media|assenza|ritardo|uscita|compit[oi]|verifica|interrogazione|progetto|nota|annotazione|domani|ieri|oggi|luned|marted|mercoled|gioved|venerd|sabato|\d+(?:[.,]\d|[+-]|½)|matematica|italiano|inglese|fisica|storia|filosofia|scienze|informatica|latino|greco|arte|chimica|biologia|diritto|economia|francese|spagnolo|tedesco|geografia|mate|info))/i);
+        subParts.forEach(s => {
+          const clean = s.trim();
+          if (clean.length >= 2) units.push(clean);
+        });
+      }
+    }
+    return units;
   }
 
-  function parseSchoolText(rawText, stepHint = "auto") {
+  function parseSchoolText(rawText, stepHint = "auto", isNaturalChat = false) {
     const out = {
       subjects: [],
       grades: [],
@@ -286,13 +385,11 @@
       notes: []
     };
 
-    const lines = String(rawText || "")
-      .replace(/\r/g, "\n")
-      .split("\n")
-      .map(l => l.replace(/\s+/g, " ").trim())
-      .filter(l => l.length >= 2);
-
+    const lines = splitIntoUnits(rawText, isNaturalChat);
     let currentSubject = null;
+    let currentDate = todayIso();
+    let lastAddedGrade = null;
+
     const addSubject = s => {
       if (s && !out.subjects.some(x => x.toLowerCase() === s.toLowerCase())) {
         out.subjects.push(s);
@@ -309,17 +406,33 @@
         addSubject(detectedSub);
       }
 
-      const date = extractDateFromLine(line, todayIso());
+      if (hasExplicitDate(line)) {
+        currentDate = extractDateFromLine(line, currentDate);
+      }
+      const date = hasExplicitDate(line) ? extractDateFromLine(line, todayIso()) : currentDate;
       const time = extractTimeFromLine(line);
       const noDates = stripDatesFromLine(line);
 
-      // 1. Check Absences / Delays / Early Exits / Partial Absences
+      // Multi-line OCR helper: if a line is ONLY a date or type right after a grade was added, enrich that grade!
+      if (!isNaturalChat && lastAddedGrade && !detectedSub && !extractGradeToken(noDates)) {
+        if (hasExplicitDate(line) && line.length <= 20) {
+          lastAddedGrade.date = date;
+          continue;
+        }
+        if (/^(scritto|orale|pratico|grafico|scritto\/grafico)$/i.test(line.trim())) {
+          lastAddedGrade.type = /orale/i.test(line) ? "oral" : /pratico/i.test(line) ? "practical" : "written";
+          continue;
+        }
+      }
+
+      // 1. Absences / Delays / Early Exits / Partial Absences
       const isPartial = /\b(assenza\s+parziale|parziale|ass\.?\s*parz\.?|ap\b)/i.test(lower);
-      const isEarlyExit = /\b(uscita\s+anticipat[ae]|uscita\s+alle|uscito\s+alle|early\s+exit|uscita\b)/i.test(lower);
+      const isEarlyExit = /\b(uscita\s+anticipat[ae]|uscita\s+alle|uscito\s+alle|early\s+exit)\b/i.test(lower);
       const isDelay = /\b(ritardo|rit\.?\s*breve|ingresso\s+in\s+ritardo|entrata\s+posticipata|late\s+arrival)\b/i.test(lower);
       const isAbsence = /\b(assenza|assente|assenze|giorno\s+di\s+assenza|absence)\b/i.test(lower) && !/\b0\s*assenze\b/i.test(lower);
 
-      if ((isPartial || isEarlyExit || isDelay || isAbsence) && (stepHint === "absences" || stepHint === "auto" || !/\b(voto|media|compito|nota)\b/i.test(lower))) {
+      if ((isPartial || isEarlyExit || isDelay || isAbsence) && (stepHint === "absences" || stepHint === "auto" || isNaturalChat || !/\b(voto|media|compito|nota)\b/i.test(lower))) {
+        lastAddedGrade = null;
         let type = "absence";
         if (isPartial) type = "partialAbsence";
         else if (isEarlyExit) type = "earlyExit";
@@ -330,8 +443,8 @@
 
         let reason = noDates
           .replace(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g, "")
-          .replace(/\b(assenza\s+parziale|uscita\s+anticipat[ae]|ingresso\s+in\s+ritardo|entrata\s+posticipata|ritardo\s+breve|ritardo|assenza|assente|giustificat[aoe]|da\s+giustificare|non\s+giustificat[aoe]|ore|alle)\b/gi, "")
-          .replace(/^[\s\-–:|•]+|[\s\-–:|•]+$/g, "")
+          .replace(/\b(ho\s+fatto|ero|sono\s+stato|un|una|per\s+colpa\s+del|per\s+colpa\s+della|per|assenza\s+parziale|uscita\s+anticipat[ae]|ingresso\s+in\s+ritardo|entrata\s+posticipata|ritardo\s+breve|ritardo|assenza|assente|giustificat[aoe]|da\s+giustificare|non\s+giustificat[aoe]|ore|alle)\b/gi, "")
+          .replace(/^[\s\-–:|•,]+|[\s\-–:|•,]+$/g, "")
           .replace(/\s+/g, " ")
           .trim();
 
@@ -346,12 +459,13 @@
         continue;
       }
 
-      // 2. Check Notes (Disciplinary, Merit, Annotation)
+      // 2. Notes (Disciplinary, Merit, Annotation)
       const isDisciplinary = /\b(nota\s+disciplinare|disciplinare|richiamo|provvedimento|sanzione)\b/i.test(lower);
       const isMerit = /\b(nota\s+di\s+merito|merito|encomio|lodevole|complimenti)\b/i.test(lower);
-      const isAnnotation = /\b(annotazione|nota\s+docente|nota\s+del|promemoria\s+docente)\b/i.test(lower) || (stepHint === "notes" && line.length > 14 && !detectedSub);
+      const isAnnotation = /\b(annotazione|nota\s+docente|nota\s+del|promemoria\s+docente)\b/i.test(lower) || (stepHint === "notes" && line.length > 12 && !detectedSub);
 
-      if ((isDisciplinary || isMerit || isAnnotation) && (stepHint === "notes" || stepHint === "auto" || isDisciplinary || isMerit)) {
+      if ((isDisciplinary || isMerit || isAnnotation) && (stepHint === "notes" || stepHint === "auto" || isNaturalChat || isDisciplinary || isMerit)) {
+        lastAddedGrade = null;
         const category = isDisciplinary ? "disciplinary" : isMerit ? "merit" : "annotation";
         const profMatch = line.match(/\b(Prof\.?(?:ssa)?\s+[A-Z][a-zàèéìòù]+(?:\s+[A-Z][a-zàèéìòù]+)?)/);
         const content = noDates
@@ -371,35 +485,37 @@
         continue;
       }
 
-      // 3. Check Homework / Exams / Projects
-      const isExam = /\b(verifica|compito\s+in\s+classe|interrogazione|esame|test\s+di|prova\s+scritta)\b/i.test(lower);
-      const isProject = /\b(progetto|presentazione|relazione|elaborato|consegna)\b/i.test(lower);
+      // 3. Homework / Exams / Projects
+      const isExam = /\b(verifica|compito\s+in\s+classe|interrogazione|esame|test\s+di|prova\s+scritta|exam)\b/i.test(lower);
+      const isProject = /\b(progetto|presentazione|relazione|elaborato|consegna|project)\b/i.test(lower);
       const isHomework = /\b(compiti|compito|esercizi|esercizio|pag\.|p\.\s*\d|studiare|leggere|ripassare|svolgere|fare\s+es|homework)\b/i.test(lower);
 
-      if ((isExam || isProject || isHomework) && (stepHint === "agenda" || (stepHint === "auto" && !/\b(voto|media)\b/i.test(lower)))) {
+      if ((isExam || isProject || isHomework) && (stepHint === "agenda" || isNaturalChat || (stepHint === "auto" && !/\b(voto|preso|media)\b/i.test(lower)))) {
+        lastAddedGrade = null;
         const kind = isExam ? "exam" : isProject ? "project" : "homework";
         const done = /\b(svolto|completato|fatto|done)\b/i.test(lower);
-        let title = noDates;
+        let title = noDates.replace(/\b(ho|abbiamo|c'è|devo\s+fare)\b/gi, "");
         if (detectedSub) {
-          title = title.replace(new RegExp(detectedSub.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "");
+          title = title.replace(new RegExp(`\\b(?:di\\s+)?${detectedSub.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), "");
         }
-        title = title.replace(/^[\s\-–:|•]+|[\s\-–:|•]+$/g, "").trim() || line;
+        title = title.replace(/^[\s\-–:|•,]+|[\s\-–:|•,]+$/g, "").replace(/\s+/g, " ").trim() || line;
         out.agenda.push({
           id: window.MyStudyStore.uid("scan_a"),
           subject: detectedSub || currentSubject || "Generale",
           kind,
           title: title.slice(0, 120),
           details: "",
-          dueDate: date,
+          dueDate: hasExplicitDate(line) ? date : window.MyStudyStore.offsetDate(1),
           priority: kind === "exam" ? "high" : "medium",
           done
         });
         continue;
       }
 
-      // 4. Check Averages (Medie)
+      // 4. Averages (Medie)
       const isAverageLine = /\b(media|average|avg)\b/i.test(lower) && !/\bnon\s+fa\s+media\b/i.test(lower);
       if (isAverageLine) {
+        lastAddedGrade = null;
         const parsedAvg = extractGradeToken(noDates);
         if (parsedAvg) {
           const isGeneral = /\b(generale|totale|complessiva|overall)\b/i.test(lower);
@@ -414,12 +530,11 @@
         }
       }
 
-      // 5. Check Individual Grades (Voti singoli)
-      if (stepHint === "grades" || stepHint === "auto") {
+      // 5. Individual Grades (Voti singoli)
+      if (stepHint === "grades" || stepHint === "auto" || isNaturalChat) {
         const parsedGrade = extractGradeToken(noDates);
         if (parsedGrade) {
-          // Avoid false positives on standalone header lines with just a class name like "4 B"
-          if (/^\s*[1-5][ª°]?\s*[A-Z]\b/.test(line) && !detectedSub && !/\b(voto|scritto|orale|pratico)\b/i.test(lower)) {
+          if (/^\s*[1-5][ª°]?\s*[A-Z]\b/.test(line) && !detectedSub && !/\b(voto|preso|scritto|orale|pratico)\b/i.test(lower)) {
             continue;
           }
           let type = "written";
@@ -431,18 +546,29 @@
 
           let desc = noDates;
           if (detectedSub) {
-            desc = desc.replace(new RegExp(detectedSub.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "");
+            desc = desc.replace(new RegExp(`\\b(?:in|di)?\\s*${detectedSub.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), "");
           }
           desc = desc
-            .replace(/\b(scritto|orale|pratico|grafico|voto|valutazione|non\s+fa\s+media|1°\s*quadrimestre|2°\s*quadrimestre)\b/gi, "")
+            .replace(/\b(ho\s+preso|preso|in|di|scritto|orale|pratico|grafico|voto|valutazione|non\s+fa\s+media|1°\s*quadrimestre|2°\s*quadrimestre)\b/gi, "")
             .replace(/\b(10|[1-9])\s*(?:½|1\/2|[+-]|[.,]\d{1,2})?/i, "")
-            .replace(/^[\s\-–:|•+]+|[\s\-–:|•]+$/g, "")
+            .replace(/^[\s\-–:|•+,]+|[\s\-–:|•,]+$/g, "")
             .replace(/\s+/g, " ")
             .trim();
 
-          out.grades.push({
+          // If OCR put the subject on the NEXT line right after a standalone grade badge!
+          let subForGrade = detectedSub || currentSubject;
+          if (!subForGrade && !isNaturalChat && i + 1 < lines.length) {
+            const nextSub = detectSubjectInLine(lines[i + 1]);
+            if (nextSub) {
+              subForGrade = nextSub;
+              currentSubject = nextSub;
+              addSubject(nextSub);
+            }
+          }
+
+          const gObj = {
             id: window.MyStudyStore.uid("scan_g"),
-            subject: detectedSub || currentSubject || "Generale",
+            subject: subForGrade || "Generale",
             value: parsedGrade.value,
             display: parsedGrade.display,
             type,
@@ -450,15 +576,17 @@
             date,
             description: desc.slice(0, 120),
             countsInAvg
-          });
+          };
+          out.grades.push(gObj);
+          lastAddedGrade = gObj;
         }
       }
     }
 
-    // Also allow fallback agenda entry if user uploaded a plain homework line on step 3 without keywords
+    // Fallback on step 3 (agenda): if user typed a free-form homework note without keywords
     if (stepHint === "agenda" && !out.agenda.length && lines.length) {
       lines.forEach(line => {
-        if (line.length < 5) return;
+        if (line.length < 4) return;
         const sub = detectSubjectInLine(line) || currentSubject || "Generale";
         out.agenda.push({
           id: window.MyStudyStore.uid("scan_a"),
@@ -476,7 +604,7 @@
     return out;
   }
 
-  /* ==================== 3. GUIDED STEP-BY-STEP AI SCAN CHAT UI ==================== */
+  /* ==================== 3. MYKE DATA COLLECTION CHAT UI ==================== */
   let session = null;
 
   function createFreshSession() {
@@ -485,7 +613,6 @@
       stepIndex: 0,
       processing: false,
       showConfirm: false,
-      showManualText: false,
       messages: [
         {
           id: "msg_welcome",
@@ -505,13 +632,7 @@
   }
 
   function countCollected(col) {
-    return (
-      col.grades.length +
-      col.averages.length +
-      col.absences.length +
-      col.agenda.length +
-      col.notes.length
-    );
+    return col.grades.length + col.averages.length + col.absences.length + col.agenda.length + col.notes.length;
   }
 
   function mergeParsedIntoSession(parsed) {
@@ -529,18 +650,24 @@
   function formatSummaryBullets(parsed) {
     const it = isItalian();
     const parts = [];
-    if (parsed.grades.length) parts.push(`${parsed.grades.length} ${it ? "voti singoli" : "grades"}`);
-    if (parsed.averages.length) parts.push(`${parsed.averages.length} ${it ? "medie" : "averages"}`);
+    if (parsed.grades.length) parts.push(`${parsed.grades.length} ${it ? (parsed.grades.length === 1 ? "voto" : "voti") : "grades"}`);
+    if (parsed.averages.length) parts.push(`${parsed.averages.length} ${it ? (parsed.averages.length === 1 ? "media" : "medie") : "averages"}`);
     if (parsed.absences.length) parts.push(`${parsed.absences.length} ${it ? "assenze/ritardi/uscite" : "attendance events"}`);
     if (parsed.agenda.length) parts.push(`${parsed.agenda.length} ${it ? "compiti/verifiche" : "homework/exams"}`);
     if (parsed.notes.length) parts.push(`${parsed.notes.length} ${it ? "note" : "notes"}`);
     return parts;
   }
 
+  function formatBotText(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/\n/g, "<br>");
+  }
+
   function renderChipsForCollected() {
     const col = session.collected;
     const chips = [];
-
     col.grades.forEach(g => {
       chips.push(`
         <span class="scan-chip pass">
@@ -581,7 +708,6 @@
         </span>
       `);
     });
-
     return chips.join("");
   }
 
@@ -591,7 +717,6 @@
 
     const it = isItalian();
     const total = countCollected(session.collected);
-    const currentStep = STEPS[session.stepIndex] || STEPS[STEPS.length - 1];
 
     if (session.showConfirm) {
       const col = session.collected;
@@ -620,7 +745,7 @@
 
     const stepsHtml = STEPS.map((st, idx) => `
       <button type="button" class="scan-step-pill ${idx === session.stepIndex ? "active" : ""} ${idx < session.stepIndex ? "done" : ""}" data-scan-step="${idx}">
-        <span>${idx + 1}. ${esc(it ? st.labelIt : st.labelEn)}</span>
+        <span>${esc(it ? st.labelIt : st.labelEn)}</span>
       </button>
     `).join("");
 
@@ -629,18 +754,18 @@
         return `
           <div class="chat-msg user">
             <div class="chat-bubble user">
-              ${m.imageUrl ? `<img class="chat-thumb" src="${esc(m.imageUrl)}" alt="Foto caricata" />` : ""}
+              ${m.imageUrl ? `<img class="chat-thumb" src="${esc(m.imageUrl)}" alt="Screenshot" />` : ""}
               ${m.text ? `<div>${esc(m.text)}</div>` : ""}
             </div>
           </div>
         `;
       }
-      const formattedText = esc(m.text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
       return `
         <div class="chat-msg bot">
-          <div class="chat-avatar">${Icons.sparkles}</div>
+          <div class="chat-avatar myke-avatar" title="Myke">M</div>
           <div class="chat-bubble bot">
-            <div>${formattedText}</div>
+            <div class="chat-sender-name">Myke</div>
+            <div>${formatBotText(m.text)}</div>
             ${m.progress != null ? `
               <div class="ocr-progress-wrap">
                 <div class="ocr-progress-track"><div class="ocr-progress-fill" style="width:${m.progress}%"></div></div>
@@ -649,7 +774,7 @@
             ` : ""}
             ${m.rawText ? `
               <details class="ocr-raw-details">
-                <summary>${it ? "Mostra testo OCR rilevato" : "View extracted OCR text"}</summary>
+                <summary>${it ? "Vedi testo letto dallo screen" : "View OCR text"}</summary>
                 <pre>${esc(m.rawText)}</pre>
               </details>
             ` : ""}
@@ -669,44 +794,36 @@
         ${total > 0 ? `
           <div class="scan-collected-tray">
             <div class="scan-tray-header">
-              <strong>${it ? "Elementi riconosciuti pronti all'importazione" : "Recognized items ready to import"} (${total})</strong>
+              <strong>${it ? "Dati raccolti da Myke" : "Data collected by Myke"} (${total})</strong>
+              <span style="font-size:0.72rem;color:var(--text-muted);">${it ? "Tocca × per rimuovere" : "Tap × to remove"}</span>
             </div>
             <div class="scan-chips-wrap">${chipsHtml}</div>
           </div>
         ` : ""}
 
-        ${session.showManualText ? `
-          <form id="scan-manual-form" class="scan-manual-box">
-            <textarea class="form-textarea" name="manualOcrText" required style="min-height:84px;" placeholder="${it ? "Incolla o scrivi il testo della schermata (es: Matematica 8+ scritto 12/12/2026 | Ritardo 08:20 10/12 da giustificare)..." : "Paste or type register text to analyze..."}"></textarea>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
-              <button class="btn btn-sm btn-secondary" type="button" id="scan-toggle-manual">${esc(t("cancel"))}</button>
-              <button class="btn btn-sm btn-primary" type="submit">${it ? "Analizza testo con AI" : "Analyze text with AI"}</button>
-            </div>
-          </form>
-        ` : ""}
-
         <div class="scan-chat-controls">
-          <div class="scan-upload-row">
-            <label class="btn btn-primary scan-upload-btn ${session.processing ? "disabled" : ""}">
+          <!-- Always-visible Messenger-style Chat Bar (Camera + Screen + Type directly to Myke) -->
+          <form id="scan-chat-form" class="myke-chat-bar">
+            <label class="myke-icon-btn ${session.processing ? "disabled" : ""}" title="${esc(t("scanTakeCamera"))}">
               ${Icons.camera}
-              <span>${esc(t("scanTakeCamera"))}</span>
               <input type="file" id="scan-camera-input" accept="image/*" capture="environment" ${session.processing ? "disabled" : ""} style="display:none;" />
             </label>
-            <label class="btn btn-secondary scan-upload-btn ${session.processing ? "disabled" : ""}">
+            <label class="myke-icon-btn ${session.processing ? "disabled" : ""}" title="${esc(t("scanUploadGallery"))}">
               ${Icons.image}
-              <span>${esc(t("scanUploadGallery"))}</span>
               <input type="file" id="scan-gallery-input" accept="image/*" ${session.processing ? "disabled" : ""} style="display:none;" />
             </label>
-          </div>
+            <input class="myke-chat-input" name="chatMessage" id="scan-chat-input" autocomplete="off" ${session.processing ? "disabled" : ""} placeholder="${it ? "Scrivi a Myke (es. Matematica 8+ scritto ieri, Ritardo 8:20)..." : "Type to Myke (e.g. Math 8+ written yesterday, Delay 8:20)..."}" />
+            <button class="btn btn-primary btn-sm myke-send-btn" type="submit" ${session.processing ? "disabled" : ""}>${it ? "Invia" : "Send"}</button>
+          </form>
 
           <div class="scan-nav-row">
-            <button class="btn btn-sm btn-secondary" type="button" id="scan-toggle-manual">
-              ${esc(t("scanEditRawText"))}
-            </button>
+            <span style="font-size:0.74rem;color:var(--text-muted);">
+              ${it ? "Carica uno screen oppure scrivi a mano qui sopra" : "Upload a screenshot or type directly above"}
+            </span>
             <div style="display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;">
               ${session.stepIndex < STEPS.length - 1 ? `
                 <button class="btn btn-sm btn-secondary" type="button" id="scan-next-step" ${session.processing ? "disabled" : ""}>
-                  ${esc(t("scanSkipStep"))} &rarr;
+                  ${it ? "Avanti" : "Next"} &rarr;
                 </button>
               ` : ""}
               <button class="btn btn-sm btn-primary" type="button" id="scan-open-confirm" ${total === 0 || session.processing ? "disabled" : ""}>
@@ -749,12 +866,12 @@
         id: userMsgId,
         role: "user",
         imageUrl: previewUrl,
-        text: `${it ? stLabel(step, true) : stLabel(step, false)} — ${file.name || "foto.jpg"}`
+        text: file.name || "screenshot.png"
       });
       session.messages.push({
         id: botMsgId,
         role: "bot",
-        text: it ? "Sto elaborando l'immagine con OCR gratuito (Tesseract AI)..." : "Analyzing image with free OCR (Tesseract AI)...",
+        text: it ? "Sto leggendo lo screenshot con l'OCR gratuito..." : "Reading your screenshot with free OCR...",
         progress: 5
       });
       renderScanUI();
@@ -767,7 +884,7 @@
         }
       });
 
-      const parsed = parseSchoolText(rawText, step.id);
+      const parsed = parseSchoolText(rawText, step.id, false);
       mergeParsedIntoSession(parsed);
       const summary = formatSummaryBullets(parsed);
 
@@ -777,17 +894,17 @@
         bm.rawText = rawText.trim() || "(nessun testo rilevato)";
         if (summary.length) {
           bm.text = it
-            ? `Scansione completata! Ho riconosciuto: **${summary.join(", ")}**. Puoi caricare un'altra foto per questo passaggio, passare al successivo o premere **Riepilogo e Importa**.`
-            : `Scan complete! Extracted: **${summary.join(", ")}**. You can upload another photo for this step, move to the next step, or tap **Review & Import**.`;
+            ? `Perfetto! Dallo screen ho estratto: **${summary.join(", ")}**.\nSe manca qualcosa o ho letto male un numero, **scrivimelo qui sotto in chat**! Altrimenti premi **Avanti** o **Riepilogo e Importa**.`
+            : `Got it! From your screenshot I extracted: **${summary.join(", ")}**.\nIf anything is missing or misread, just **type it in chat below**! Otherwise tap **Next** or **Review & Import**.`;
         } else {
           bm.text = it
-            ? "Ho letto l'immagine, ma non ho trovato voti o assenze chiari. Prova con una foto più nitida oppure usa **Incolla / Correggi testo OCR** qui sotto per sistemare il testo!"
-            : "I read the image, but didn't recognize clear grades or absences. Try a sharper photo or tap **Paste / Edit OCR text** below!";
+            ? "Non sono riuscito a leggere bene i dati da questo screen (a volte le foto mosse o i font piccoli confondono l'OCR). **Scrivimeli direttamente qui sotto in chat** (es. *\"Matematica 8+ scritto 12/12, Fisica 6 e mezzo orale\"*) e li inserisco subito io!"
+            : "I couldn't read clear entries from that screenshot. Just **type them directly in chat below** (e.g. *\"Math 8+ written 12/12, Physics 6.5 oral\"*) and I'll parse them immediately!";
         }
       }
     } catch (err) {
       const bm = session.messages.find(m => m.id === botMsgId);
-      const errMsg = err && err.message ? err.message : "Errore durante l'analisi OCR.";
+      const errMsg = err && err.message ? err.message : "Errore durante la lettura dell'immagine. Scrivimi i dati qui sotto in chat!";
       if (bm) {
         bm.progress = null;
         bm.text = errMsg;
@@ -800,35 +917,54 @@
     }
   }
 
-  function handleManualTextAnalyze(rawText) {
+  function handleChatMessage(rawText) {
     if (!session || !rawText.trim()) return;
     const it = isItalian();
     const step = STEPS[session.stepIndex];
+    const clean = rawText.trim();
+
     session.messages.push({
       id: window.MyStudyStore.uid("msg"),
       role: "user",
-      text: rawText.trim()
+      text: clean
     });
-    const parsed = parseSchoolText(rawText, step.id);
+
+    // Check conversational commands ("avanti", "salta", "fatto", "importa")
+    if (/^(avanti|salta|prossimo|next|skip)$/i.test(clean)) {
+      if (session.stepIndex < STEPS.length - 1) {
+        advanceToStep(session.stepIndex + 1);
+      } else {
+        session.messages.push({
+          id: window.MyStudyStore.uid("msg"),
+          role: "bot",
+          text: it
+            ? "Siamo già all'ultimo passo! Premi **Riepilogo e Importa** per confermare e salvare tutto nel registro."
+            : "We're already on the final step! Tap **Review & Import** to confirm and save."
+        });
+        renderScanUI();
+      }
+      return;
+    }
+
+    const parsed = parseSchoolText(clean, step.id, true);
     mergeParsedIntoSession(parsed);
     const summary = formatSummaryBullets(parsed);
+
     session.messages.push({
       id: window.MyStudyStore.uid("msg"),
       role: "bot",
       text: summary.length
         ? (it
-            ? `Analisi AI completata! Ho riconosciuto: **${summary.join(", ")}**.`
-            : `AI analysis complete! Extracted: **${summary.join(", ")}**.`)
+            ? `Capito! Ho aggiunto: **${summary.join(", ")}** (li vedi nei badge qui sotto).\nVuoi aggiungere altro per questo passo, mandare un altro screen o passare al prossimo?`
+            : `Got it! Added: **${summary.join(", ")}** (shown in the chips below).\nWant to add more or move to the next step?`)
         : (it
-            ? "Non ho trovato elementi riconosciuti in questo testo. Prova includendo materia, voto o data (es: `Matematica 8+ scritto 14/12/2026`)."
-            : "No school entries detected. Try including subject, grade or date (e.g. `Matematica 8+ scritto 14/12/2026`).")
+            ? "Non ho trovato un voto, un'assenza, un compito o una nota chiara in questo messaggio. Prova scrivendo così:\n• *\"Matematica 8+ scritto 12/12\"*\n• *\"Ritardo 8:20 oggi da giustificare bus\"*\n• *\"Domani verifica di storia\"*\n• *\"Nota di merito Prof. Conti\"*"
+            : "I didn't spot a clear grade, absence, homework, or note. Try writing like:\n• *\"Math 8+ written 12/12\"*\n• *\"Late arrival 08:20 today bus\"*\n• *\"Tomorrow history exam\"*")
     });
-    session.showManualText = false;
-    renderScanUI();
-  }
 
-  function stLabel(step, it) {
-    return it ? step.labelIt : step.labelEn;
+    renderScanUI();
+    const inp = document.getElementById("scan-chat-input");
+    if (inp) inp.focus();
   }
 
   window.MyStudyScan = {
@@ -864,12 +1000,6 @@
 
       if (e.target.closest("#scan-next-step")) {
         advanceToStep(session.stepIndex + 1);
-        return true;
-      }
-
-      if (e.target.closest("#scan-toggle-manual")) {
-        session.showManualText = !session.showManualText;
-        renderScanUI();
         return true;
       }
 
@@ -919,10 +1049,11 @@
 
     handleSubmit(e) {
       if (!session) return false;
-      if (e.target.id === "scan-manual-form") {
+      if (e.target.id === "scan-chat-form") {
         e.preventDefault();
         const fd = new FormData(e.target);
-        handleManualTextAnalyze(String(fd.get("manualOcrText") || ""));
+        const msg = String(fd.get("chatMessage") || "");
+        if (msg.trim()) handleChatMessage(msg);
         return true;
       }
       return false;

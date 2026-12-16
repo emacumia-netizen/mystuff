@@ -1,5 +1,5 @@
 /* MyStudy Service Worker — Offline App Shell & Smart Caching */
-const CACHE_NAME = "mystudy-pwa-v3";
+const CACHE_NAME = "mystudy-pwa-v4";
 
 const APP_SHELL_ASSETS = [
   "/",
@@ -13,6 +13,7 @@ const APP_SHELL_ASSETS = [
   "/js/views.js",
   "/js/modals.js",
   "/js/ocr-ai.js",
+  "/js/myke-coach.js",
   "/js/app.js",
   "/public/icon-180.png",
   "/public/icon-192.png",

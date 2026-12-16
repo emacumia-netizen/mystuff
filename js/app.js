@@ -10,6 +10,7 @@
     { id: "lessons", icon: "lessons", labelKey: "lessons" },
     { id: "notices", icon: "notices", labelKey: "notices" },
     { id: "community", icon: "community", labelKey: "community" },
+    { id: "myke", icon: "sparkles", labelKey: "myke" },
     { id: "settings", icon: "settings", labelKey: "settings" }
   ];
 
@@ -53,6 +54,7 @@
       this.closeFab();
       window.MyStudyModals.close();
       await window.MyStudyStore.logout();
+      if (window.MykeCoach) window.MykeCoach.reset();
       currentView = "dashboard";
       this.setAuthTab("login");
       this.toast(t("loggedOutToast"));
@@ -82,7 +84,7 @@
       const overlay = document.getElementById("modal-overlay");
       modalTitle.textContent = t("more");
       modalIcon.innerHTML = Icons.grid;
-      const extra = ["community", "notes", "timetable", "lessons", "notices", "settings"];
+      const extra = ["myke", "community", "notes", "timetable", "lessons", "notices", "settings"];
       modalBody.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
           ${extra.map(id => {
@@ -249,7 +251,7 @@
       const st = window.MyStudyStore.state;
       const hasMoreUnread = st.notes.some(n => !n.acknowledged) || st.notices.some(n => !n.read);
       const pendingAgenda = st.agenda.some(a => !a.done);
-      const moreViews = ["community", "notes", "timetable", "lessons", "notices", "settings"];
+      const moreViews = ["myke", "community", "notes", "timetable", "lessons", "notices", "settings"];
 
       document.getElementById("bottom-nav").innerHTML = MOBILE_TABS.map(id => {
         const isMore = id === "more";
@@ -360,6 +362,18 @@
         }
 
         if (window.MyStudyScan && window.MyStudyScan.handleClick(e)) {
+          return;
+        }
+
+        const mykePrompt = e.target.closest("[data-myke-prompt]");
+        if (mykePrompt && window.MykeCoach) {
+          window.MykeCoach.ask(mykePrompt.dataset.mykePrompt);
+          return;
+        }
+
+        if (e.target.closest("#myke-coach-reset") && window.MykeCoach) {
+          window.MykeCoach.reset();
+          this.renderContent();
           return;
         }
 
@@ -602,6 +616,13 @@
 
       // Delegated form submit
       document.addEventListener("submit", async e => {
+        if (e.target.id === "myke-coach-form" && window.MykeCoach) {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const q = String(fd.get("coachQuestion") || "").trim();
+          if (q) window.MykeCoach.ask(q);
+          return;
+        }
         if (window.MyStudyScan && window.MyStudyScan.handleSubmit(e)) {
           return;
         }
@@ -618,6 +639,7 @@
               grade: String(fd.get("grade") || "").trim()
             });
             e.target.reset();
+            if (window.MykeCoach) window.MykeCoach.reset();
             currentView = "dashboard";
             this.renderAll();
             this.toast(t("welcomeToast"));
@@ -636,6 +658,7 @@
               password: String(fd.get("password") || "")
             });
             e.target.reset();
+            if (window.MykeCoach) window.MykeCoach.reset();
             currentView = "dashboard";
             this.renderAll();
             this.toast(t("welcomeToast"));
