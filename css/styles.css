@@ -2487,6 +2487,315 @@ button {
   text-decoration: underline;
 }
 
+/* ==========================================================================
+   AI Photo Scan Guided Chat & Mandatory Confirmation Dialog
+   ========================================================================== */
+.modal-dialog.scan-dialog {
+  max-width: 680px;
+}
+
+.scan-chat-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scan-stepper {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.scan-step-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+
+.scan-step-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.scan-step-pill.done {
+  background: var(--grade-pass-bg);
+  border-color: var(--grade-pass);
+  color: var(--grade-pass);
+}
+
+.scan-chat-feed {
+  max-height: 290px;
+  min-height: 170px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.chat-msg.user {
+  justify-content: flex-end;
+}
+
+.chat-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--header-gradient);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.chat-bubble {
+  max-width: 84%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  line-height: 1.48;
+}
+
+.chat-bubble.bot {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-top-left-radius: 4px;
+}
+
+.chat-bubble.user {
+  background: var(--primary);
+  color: #ffffff;
+  border-top-right-radius: 4px;
+}
+
+.chat-thumb {
+  display: block;
+  max-width: 190px;
+  max-height: 130px;
+  object-fit: cover;
+  border-radius: 9px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.ocr-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ocr-progress-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.ocr-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.2s ease;
+}
+
+.ocr-progress-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--primary);
+  min-width: 34px;
+  text-align: right;
+}
+
+.ocr-raw-details {
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.ocr-raw-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ocr-raw-details pre {
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+}
+
+.scan-collected-tray {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.scan-tray-header {
+  font-size: 0.78rem;
+  margin-bottom: 7px;
+  color: var(--text-secondary);
+}
+
+.scan-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 112px;
+  overflow-y: auto;
+}
+
+.scan-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.scan-chip.pass { background: var(--grade-pass-bg); color: var(--grade-pass); }
+.scan-chip.neutral { background: var(--grade-neutral-bg); color: var(--grade-neutral); }
+.scan-chip.warn { background: var(--grade-warn-bg); color: var(--grade-warn); }
+.scan-chip.purple { background: var(--accent-purple-bg); color: var(--accent-purple); }
+.scan-chip.fail { background: var(--grade-fail-bg); color: var(--grade-fail); }
+
+.scan-chip button {
+  font-size: 0.95rem;
+  line-height: 1;
+  font-weight: 800;
+  opacity: 0.75;
+  margin-left: 2px;
+}
+
+.scan-chip button:hover {
+  opacity: 1;
+}
+
+.scan-manual-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+}
+
+.scan-chat-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scan-upload-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.scan-upload-btn {
+  width: 100%;
+  cursor: pointer;
+}
+
+.scan-upload-btn.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.scan-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.scan-confirm-box {
+  text-align: center;
+  padding: 8px 6px;
+}
+
+.scan-confirm-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--grade-fail-bg);
+  border: 2px solid var(--grade-fail);
+  color: var(--grade-fail);
+  font-size: 1.7rem;
+  font-weight: 900;
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+
+.scan-confirm-title {
+  font-size: 1.12rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.scan-confirm-warning {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--grade-fail-bg);
+  border: 1.5px solid var(--grade-fail);
+  color: var(--grade-fail);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.scan-confirm-summary {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.scan-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .scan-upload-row {
+    grid-template-columns: 1fr;
+  }
+  .scan-confirm-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 @media (max-width: 1024px) {
   .cv-shortcuts {
     grid-template-columns: repeat(3, 1fr);

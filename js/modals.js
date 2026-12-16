@@ -40,6 +40,7 @@
     close() {
       modalOverlay().classList.remove("open");
       modalOverlay().setAttribute("aria-hidden", "true");
+      if (window.MyStudyScan) window.MyStudyScan.cleanup();
     },
 
     open(type, existing = null, preset = {}) {
@@ -200,6 +201,7 @@
                   <option value="absence" ${ab.type === "absence" ? "selected" : ""}>${t("absence")}</option>
                   <option value="delay" ${ab.type === "delay" ? "selected" : ""}>${t("delay")}</option>
                   <option value="earlyExit" ${ab.type === "earlyExit" ? "selected" : ""}>${t("earlyExit")}</option>
+                  <option value="partialAbsence" ${ab.type === "partialAbsence" ? "selected" : ""}>${t("partialAbsence")}</option>
                 </select>
               </div>
               <div class="form-group">

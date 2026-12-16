@@ -268,6 +268,7 @@
 
     renderFabMenu() {
       const actions = [
+        { type: "scan", label: t("scanPhoto"), icon: Icons.camera, color: "#b71c1c" },
         { type: "grade", label: t("addGrade"), icon: Icons.grades, color: "#2e7d32" },
         { type: "agenda", label: t("addHomework"), icon: Icons.agenda, color: "#c62828" },
         { type: "absence", label: t("addAbsence"), icon: Icons.absences, color: "#ef6c00" },
@@ -350,7 +351,15 @@
         const fabAction = e.target.closest("[data-fab-open]");
         if (fabAction) {
           this.closeFab();
-          window.MyStudyModals.open(fabAction.dataset.fabOpen);
+          if (fabAction.dataset.fabOpen === "scan") {
+            window.MyStudyScan.open();
+          } else {
+            window.MyStudyModals.open(fabAction.dataset.fabOpen);
+          }
+          return;
+        }
+
+        if (window.MyStudyScan && window.MyStudyScan.handleClick(e)) {
           return;
         }
 
@@ -593,6 +602,9 @@
 
       // Delegated form submit
       document.addEventListener("submit", async e => {
+        if (window.MyStudyScan && window.MyStudyScan.handleSubmit(e)) {
+          return;
+        }
         if (e.target.id === "signup-form") {
           e.preventDefault();
           this.showAuthError("");
@@ -672,6 +684,9 @@
 
       // Delegated change/input listeners
       document.addEventListener("change", e => {
+        if (window.MyStudyScan && window.MyStudyScan.handleChange(e)) {
+          return;
+        }
         if (e.target.matches("[data-subject-select]")) {
           const inp = e.target.parentElement.querySelector("[data-new-subject-input]");
           if (inp) {

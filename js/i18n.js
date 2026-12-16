@@ -106,6 +106,7 @@ window.MyStudyI18n = {
     absence: "Absence",
     delay: "Late Arrival",
     earlyExit: "Early Exit",
+    partialAbsence: "Partial Absence",
     justified: "Justified",
     unjustified: "Unjustified",
     justifyNow: "Justify",
@@ -183,7 +184,19 @@ window.MyStudyI18n = {
     newSubjectOption: "+ Create new subject...",
     newSubjectPlaceholder: "Type subject name (e.g. Mathematics)",
     noSubjectsYet: "No subjects yet",
-    noSubjectsDesc: "Add your first subject or create one right when adding a grade."
+    noSubjectsDesc: "Add your first subject or create one right when adding a grade.",
+    scanPhoto: "Take Photo (AI)",
+    scanModalTitle: "AI Photo Scan Assistant",
+    scanConfirmWarning: "Procedendo, tutti i dati attuali verranno eliminati e sostituiti da quelli della scansione. Sei sicuro di voler continuare?",
+    scanConfirmTitle: "Confirm Register Replacement",
+    scanConfirmYes: "Yes, replace all data",
+    scanTakeCamera: "Take Photo",
+    scanUploadGallery: "Choose Photo / Screenshot",
+    scanSkipStep: "Skip Step",
+    scanNextStep: "Next Step",
+    scanFinishReview: "Review & Import",
+    scanImportedToast: "Scan data imported successfully!",
+    scanEditRawText: "Paste / Edit OCR text"
   },
   it: {
     appName: "MyStudy",
@@ -291,6 +304,7 @@ window.MyStudyI18n = {
     absence: "Assenza",
     delay: "Ritardo",
     earlyExit: "Uscita anticipata",
+    partialAbsence: "Assenza parziale",
     justified: "Giustificata",
     unjustified: "Da giustificare",
     justifyNow: "Giustifica",
@@ -368,7 +382,19 @@ window.MyStudyI18n = {
     newSubjectOption: "+ Crea nuova materia...",
     newSubjectPlaceholder: "Scrivi il nome della materia (es. Matematica)",
     noSubjectsYet: "Nessuna materia",
-    noSubjectsDesc: "Aggiungi la tua prima materia oppure creala mentre inserisci un voto."
+    noSubjectsDesc: "Aggiungi la tua prima materia oppure creala mentre inserisci un voto.",
+    scanPhoto: "Scatta foto",
+    scanModalTitle: "Assistente AI Scansione Foto",
+    scanConfirmWarning: "Procedendo, tutti i dati attuali verranno eliminati e sostituiti da quelli della scansione. Sei sicuro di voler continuare?",
+    scanConfirmTitle: "Conferma sostituzione dati",
+    scanConfirmYes: "Sì, sostituisci tutti i dati",
+    scanTakeCamera: "Scatta foto",
+    scanUploadGallery: "Carica foto / Screenshot",
+    scanSkipStep: "Salta passaggio",
+    scanNextStep: "Prossimo passaggio",
+    scanFinishReview: "Riepilogo e Importa",
+    scanImportedToast: "Dati della scansione importati nel registro!",
+    scanEditRawText: "Incolla / Correggi testo OCR"
   }
 };
 

@@ -46,6 +46,7 @@ const jsFiles = [
   "js/charts.js",
   "js/views.js",
   "js/modals.js",
+  "js/ocr-ai.js",
   "js/app.js"
 ];
 for (const rel of jsFiles) {

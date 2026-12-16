@@ -555,11 +555,12 @@
       const absences = this.state.absences.filter(a => a.type === "absence").length;
       const delays = this.state.absences.filter(a => a.type === "delay").length;
       const earlyExits = this.state.absences.filter(a => a.type === "earlyExit").length;
+      const partialAbsences = this.state.absences.filter(a => a.type === "partialAbsence").length;
       const unjustified = this.state.absences.filter(a => !a.justified).length;
       const totalDays = Number(this.state.settings.totalSchoolDays) || 200;
-      const missedEquivalent = absences + delays * 0.2 + earlyExits * 0.35;
+      const missedEquivalent = absences + delays * 0.2 + earlyExits * 0.35 + partialAbsences * 0.4;
       const rate = Math.max(0, Math.min(100, ((totalDays - missedEquivalent) / totalDays) * 100));
-      return { absences, delays, earlyExits, unjustified, rate };
+      return { absences, delays, earlyExits, partialAbsences, unjustified, rate };
     },
 
     upsert(collection, item) {
@@ -587,6 +588,117 @@
       this.state.settings.language = s.language;
       this.state.settings.passingGrade = s.passingGrade;
       this.state.settings.targetAverage = s.targetAverage;
+      this.save();
+    },
+
+    /* Replace entire personal register with OCR-scanned dataset (preserving profile/settings & community) */
+    replaceAllFromScan(scanned) {
+      const prevSettings = Object.assign({}, this.state.settings);
+      const prevCommunity = Array.isArray(this.state.communityPosts) ? this.state.communityPosts : createDefaultCommunityPosts();
+
+      const fresh = createEmptyRegister({
+        name: prevSettings.studentName,
+        school: prevSettings.schoolName,
+        grade: prevSettings.className,
+        username: prevSettings.username
+      });
+      fresh.settings = prevSettings;
+      fresh.communityPosts = prevCommunity;
+
+      const palette = ["#c62828", "#1565c0", "#2e7d32", "#6a1b9a", "#ef6c00", "#00796b", "#0277bd", "#ad1457", "#455a64"];
+      const subMap = new Map();
+      const getOrCreateSubId = name => {
+        const clean = String(name || "").trim();
+        if (!clean) return "";
+        const key = clean.toLowerCase();
+        if (subMap.has(key)) return subMap.get(key);
+        const id = uid("sub");
+        const color = palette[fresh.subjects.length % palette.length];
+        fresh.subjects.push({ id, name: clean, teacher: "", color });
+        subMap.set(key, id);
+        return id;
+      };
+
+      (scanned.subjects || []).forEach(s => getOrCreateSubId(typeof s === "string" ? s : s.name));
+
+      (scanned.grades || []).forEach(g => {
+        const parsed = this.parseGradeInput(g.display || g.value);
+        if (!parsed) return;
+        const subjectId = getOrCreateSubId(g.subject || "Generale");
+        fresh.grades.push({
+          id: uid("g"),
+          subjectId,
+          value: parsed.value,
+          display: parsed.display,
+          type: g.type || "written",
+          term: Number(g.term) === 2 ? 2 : 1,
+          date: g.date || offsetDate(0),
+          description: String(g.description || "").trim(),
+          countsInAvg: g.countsInAvg !== false
+        });
+      });
+
+      // If averages were detected for subjects with no individual grades, import them as summary grades so averages are preserved
+      (scanned.averages || []).forEach(avg => {
+        const subjectId = getOrCreateSubId(avg.subject || "Media Generale");
+        const hasIndividual = fresh.grades.some(g => g.subjectId === subjectId);
+        if (!hasIndividual && typeof avg.value === "number") {
+          const parsed = this.parseGradeInput(avg.value);
+          if (parsed) {
+            fresh.grades.push({
+              id: uid("g"),
+              subjectId,
+              value: parsed.value,
+              display: Number(avg.value).toFixed(2).replace(/\.00$/, ""),
+              type: "written",
+              term: 1,
+              date: avg.date || offsetDate(0),
+              description: "Media importata da scansione OCR",
+              countsInAvg: true
+            });
+          }
+        }
+      });
+
+      (scanned.absences || []).forEach(a => {
+        fresh.absences.push({
+          id: uid("ab"),
+          type: ["absence", "delay", "earlyExit", "partialAbsence"].includes(a.type) ? a.type : "absence",
+          date: a.date || offsetDate(0),
+          time: String(a.time || "").trim(),
+          reason: String(a.reason || "").trim(),
+          justified: !!a.justified
+        });
+      });
+
+      (scanned.agenda || []).forEach(item => {
+        const subjectId = getOrCreateSubId(item.subject || "Generale");
+        fresh.agenda.push({
+          id: uid("a"),
+          subjectId,
+          kind: ["homework", "exam", "project", "reminder"].includes(item.kind) ? item.kind : "homework",
+          title: String(item.title || "Compito").trim(),
+          details: String(item.details || "").trim(),
+          dueDate: item.dueDate || offsetDate(1),
+          priority: item.priority || "medium",
+          done: !!item.done
+        });
+      });
+
+      (scanned.notes || []).forEach(n => {
+        const subjectId = n.subject ? getOrCreateSubId(n.subject) : "";
+        fresh.notes.push({
+          id: uid("n"),
+          category: ["merit", "annotation", "disciplinary", "personal"].includes(n.category) ? n.category : "annotation",
+          subjectId,
+          author: String(n.author || "Docente").trim(),
+          date: n.date || offsetDate(0),
+          content: String(n.content || "").trim(),
+          acknowledged: !!n.acknowledged
+        });
+      });
+
+      this.state = fresh;
       this.save();
     },
 

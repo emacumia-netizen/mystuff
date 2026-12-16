@@ -588,17 +588,19 @@
             <button class="chip ${uiState.absenceFilter === "absence" ? "active" : ""}" data-abs-filter="absence" type="button">${t("absence")}</button>
             <button class="chip ${uiState.absenceFilter === "delay" ? "active" : ""}" data-abs-filter="delay" type="button">${t("delay")}</button>
             <button class="chip ${uiState.absenceFilter === "earlyExit" ? "active" : ""}" data-abs-filter="earlyExit" type="button">${t("earlyExit")}</button>
+            <button class="chip ${uiState.absenceFilter === "partialAbsence" ? "active" : ""}" data-abs-filter="partialAbsence" type="button">${t("partialAbsence")}</button>
             <button class="chip ${uiState.absenceFilter === "unjustified" ? "active" : ""}" data-abs-filter="unjustified" type="button">${t("unjustified")}</button>
           </div>
           <button class="btn btn-primary" data-open-modal="absence" type="button">+ ${t("addAbsence")}</button>
         </div>
 
         ${filtered.length ? filtered.map(ev => {
-          const code = ev.type === "absence" ? "A" : ev.type === "delay" ? "R" : "U";
+          const code = ev.type === "absence" ? "A" : ev.type === "delay" ? "R" : ev.type === "partialAbsence" ? "AP" : "U";
           const styleMap = {
             absence: "background:var(--grade-fail-bg);color:var(--grade-fail);",
             delay: "background:var(--grade-warn-bg);color:var(--grade-warn);",
-            earlyExit: "background:var(--grade-neutral-bg);color:var(--grade-neutral);"
+            earlyExit: "background:var(--grade-neutral-bg);color:var(--grade-neutral);",
+            partialAbsence: "background:var(--accent-purple-bg);color:var(--accent-purple);"
           };
           return `
             <div class="event-card">
