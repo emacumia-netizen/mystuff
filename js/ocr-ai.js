@@ -41,8 +41,8 @@
       id: "grades",
       labelIt: "Voti e Medie",
       labelEn: "Grades & Averages",
-      promptIt: "Ciao! Sono l'assistente AI di MyStudy. Partiamo dal passo 1/4: scatta una foto o carica uno screenshot dei tuoi **Voti e Medie** (es. schermata Valutazioni di ClasseViva). Riconoscerò materie, voti singoli (7+, 6½, 8-, decimali), tipo di prova, date e medie.",
-      promptEn: "Hi! I'm MyStudy's AI Assistant. Step 1/4: take a photo or upload a screenshot of your **Grades & Averages** (e.g. ClasseViva Valutazioni). I'll extract subjects, individual grades (7+, 6½, 8-, decimals), dates, and averages."
+      promptIt: "Ciao! Sono l'assistente AI di MyStudy. Partiamo dal passo 1/4: scatta una foto o carica uno screenshot dei tuoi **Voti e Medie** dal tuo registro elettronico. Riconoscerò materie, voti singoli (7+, 6½, 8-, decimali), tipo di prova, date e medie.",
+      promptEn: "Hi! I'm MyStudy's AI Assistant. Step 1/4: take a photo or upload a screenshot of your **Grades & Averages** from your school register. I'll extract subjects, individual grades (7+, 6½, 8-, decimals), dates, and averages."
     },
     {
       id: "absences",

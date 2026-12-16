@@ -1,10 +1,10 @@
 /* ==========================================================================
-   MyStudy — ClasseViva-Inspired School Register Theme
-   Crimson Red Identity + Crisp White (Light) & Deep Slate (Dark) Modes
+   MyStudy — Electronic School Register Theme
+   Crimson Red Identity + Pure White (Light) & Neutral Black/Grey (Dark) Modes
    ========================================================================== */
 
 :root {
-  /* Brand Crimson Palette (ClasseViva Signature Red) */
+  /* Brand Crimson Palette */
   --red-50: #ffebee;
   --red-100: #ffcdd2;
   --red-200: #ef9a9a;
@@ -21,7 +21,7 @@
   --primary-soft-strong: rgba(198, 40, 40, 0.16);
   --header-gradient: linear-gradient(135deg, #d32f2f 0%, #b71c1c 60%, #991616 100%);
 
-  /* Semantic Grade & Status Colors (ClasseViva Color-Coding) */
+  /* Semantic Grade & Status Colors */
   --grade-pass: #2e7d32;
   --grade-pass-bg: #e8f5e9;
   --grade-warn: #ef6c00;
@@ -89,19 +89,19 @@
   --accent-amber: #ffb300;
   --accent-amber-bg: rgba(255, 179, 0, 0.16);
 
-  --bg: #0f1116;
-  --surface: #181b22;
-  --surface-2: #20242e;
-  --surface-hover: #262b36;
-  --border: #2a2f3b;
-  --border-strong: #394050;
-  --text: #f3f4f6;
-  --text-secondary: #a1a8b6;
-  --text-muted: #707887;
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
-  --shadow-fab: 0 8px 26px rgba(229, 57, 53, 0.45);
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #1c1c1c;
+  --surface-hover: #252525;
+  --border: #2a2a2a;
+  --border-strong: #3d3d3d;
+  --text: #f5f5f5;
+  --text-secondary: #a3a3a3;
+  --text-muted: #737373;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.72);
+  --shadow-fab: 0 8px 26px rgba(229, 57, 53, 0.42);
 }
 
 /* Reset & Base */
@@ -730,7 +730,7 @@ button {
 .badge-muted { background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); }
 
 /* ==========================================================================
-   Dashboard (ClasseViva Home Layout)
+   Dashboard (Home Layout)
    ========================================================================== */
 .hero-banner {
   background: var(--header-gradient);
@@ -825,7 +825,7 @@ button {
   font-weight: 600;
 }
 
-/* ClasseViva Quick Shortcut Tiles */
+/* Quick Shortcut Tiles */
 .cv-shortcuts {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -898,7 +898,7 @@ button {
   min-width: 0;
 }
 
-/* Grade Circle (Signature ClasseViva Element) */
+/* Grade Circle Badge */
 .grade-circle {
   width: 46px;
   height: 46px;
@@ -1597,7 +1597,7 @@ button {
 .fab-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 12, 18, 0.45);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
   opacity: 0;
   visibility: hidden;
@@ -1699,7 +1699,7 @@ button {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 12, 18, 0.62);
+  background: rgba(0, 0, 0, 0.68);
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
@@ -1965,7 +1965,7 @@ button {
 }
 
 .toast {
-  background: #1c1f26;
+  background: #1a1a1a;
   color: #ffffff;
   padding: 11px 18px;
   border-radius: 12px;

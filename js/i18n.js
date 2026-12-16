@@ -1,4 +1,4 @@
-/* Bilingual EN / IT dictionary for authentic ClasseViva-inspired MyStudy UX */
+/* Bilingual EN / IT dictionary for MyStudy */
 window.MyStudyI18n = {
   en: {
     appName: "MyStudy",
@@ -166,7 +166,7 @@ window.MyStudyI18n = {
     hideAvgTitle: "Hide/Show grade averages",
     loginTitle: "Sign In",
     signupTitle: "Create Account",
-    authSubtitle: "Your personal ClasseViva-style electronic school register",
+    authSubtitle: "Your personal electronic school register",
     username: "Username",
     password: "Password",
     fullName: "Full Name",
@@ -364,7 +364,7 @@ window.MyStudyI18n = {
     hideAvgTitle: "Mostra/Nascondi medie voti",
     loginTitle: "Accedi",
     signupTitle: "Crea Account",
-    authSubtitle: "Il tuo registro elettronico personale in stile ClasseViva",
+    authSubtitle: "Il tuo registro elettronico personale per la scuola",
     username: "Username",
     password: "Password",
     fullName: "Nome e Cognome",

@@ -1,7 +1,7 @@
 {
   "name": "mystudy",
   "version": "1.0.0",
-  "description": "MyStudy — ClasseViva-inspired Electronic School Register PWA",
+  "description": "MyStudy — Personal Electronic School Register PWA",
   "private": true,
   "scripts": {
     "start": "node scripts/dev-server.js",

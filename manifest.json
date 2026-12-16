@@ -1,7 +1,7 @@
 {
   "name": "MyStudy",
   "short_name": "MyStudy",
-  "description": "Registro elettronico personale in stile ClasseViva per voti, compiti, assenze, note, orario e MySchool Community.",
+  "description": "Registro elettronico personale per voti, compiti, assenze, note, orario e MySchool Community.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

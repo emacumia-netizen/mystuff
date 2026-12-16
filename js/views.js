@@ -107,7 +107,7 @@
           </div>
         </section>
 
-        <!-- ClasseViva Quick Shortcuts -->
+        <!-- Quick Shortcuts -->
         <section class="cv-shortcuts">
           <button class="shortcut-tile" data-nav="grades" type="button">
             <span class="shortcut-icon" style="background:var(--grade-pass-bg);color:var(--grade-pass);">${Icons.grades}</span>
