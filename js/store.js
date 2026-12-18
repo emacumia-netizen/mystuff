@@ -25,14 +25,14 @@
   function loadPrefs() {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
-      if (raw) return Object.assign({ theme: "light", language: "en" }, JSON.parse(raw));
+      if (raw) return Object.assign({ theme: "light", language: "en", viewStyle: "default" }, JSON.parse(raw));
     } catch {}
-    return { theme: "light", language: "en" };
+    return { theme: "light", language: "en", viewStyle: "default" };
   }
 
-  function savePrefs(theme, language) {
+  function savePrefs(theme, language, viewStyle) {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ theme, language }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ theme, language, viewStyle: viewStyle || "default" }));
     } catch {}
   }
 
@@ -167,6 +167,7 @@
       settings: {
         theme: prefs.theme || "light",
         language: prefs.language || "en",
+        viewStyle: prefs.viewStyle || "default",
         hideAverages: false,
         studentName: profile.name || "",
         className: profile.grade || "",
@@ -291,7 +292,7 @@
             this.state = normalizeRegister(data.register, data.user);
             this.authenticated = true;
             this.authReady = true;
-            savePrefs(this.state.settings.theme, this.state.settings.language);
+            savePrefs(this.state.settings.theme, this.state.settings.language, this.state.settings.viewStyle);
             this.notify();
             return;
           }
@@ -344,7 +345,7 @@
           this.state = normalizeRegister(data.register, data.user);
           this.authenticated = true;
           localStorage.setItem(SESSION_KEY, this.token);
-          savePrefs(this.state.settings.theme, this.state.settings.language);
+          savePrefs(this.state.settings.theme, this.state.settings.language, this.state.settings.viewStyle);
           this.notify();
           return data.user;
         }
@@ -387,7 +388,7 @@
           this.state = normalizeRegister(data.register, data.user);
           this.authenticated = true;
           localStorage.setItem(SESSION_KEY, this.token);
-          savePrefs(this.state.settings.theme, this.state.settings.language);
+          savePrefs(this.state.settings.theme, this.state.settings.language, this.state.settings.viewStyle);
           this.notify();
           return data.user;
         }
@@ -436,7 +437,7 @@
     },
 
     save() {
-      savePrefs(this.state.settings.theme, this.state.settings.language);
+      savePrefs(this.state.settings.theme, this.state.settings.language, this.state.settings.viewStyle);
 
       if (this.authenticated && this.token) {
         if (serverApiAvailable) {
@@ -586,6 +587,7 @@
       });
       this.state.settings.theme = s.theme;
       this.state.settings.language = s.language;
+      this.state.settings.viewStyle = s.viewStyle || "default";
       this.state.settings.passingGrade = s.passingGrade;
       this.state.settings.targetAverage = s.targetAverage;
       this.save();

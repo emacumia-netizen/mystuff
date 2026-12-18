@@ -61,8 +61,24 @@
     },
 
     applyTheme() {
-      const theme = window.MyStudyStore.state.settings.theme || "light";
+      const s = window.MyStudyStore.state.settings;
+      const theme = s.theme || "light";
+      const style = s.viewStyle || "default";
       document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-style", style);
+    },
+
+    setViewStyle(style) {
+      const s = window.MyStudyStore.state.settings;
+      const next = style === "smart" ? "smart" : "default";
+      if (s.viewStyle === next) return;
+      s.viewStyle = next;
+      if (next === "default" && currentView === "registro") {
+        currentView = "dashboard";
+      }
+      this.applyTheme();
+      window.MyStudyStore.save();
+      this.toast(next === "smart" ? t("styleSwitchedSmart") : t("styleSwitchedDefault"));
     },
 
     navigate(viewId) {
@@ -84,7 +100,10 @@
       const overlay = document.getElementById("modal-overlay");
       modalTitle.textContent = t("more");
       modalIcon.innerHTML = Icons.grid;
-      const extra = ["myke", "community", "notes", "timetable", "lessons", "notices", "settings"];
+      const isSmart = window.MyStudyStore.state.settings.viewStyle === "smart";
+      const extra = isSmart
+        ? ["grades", "absences", "notes", "timetable", "lessons", "notices", "community", "settings"]
+        : ["myke", "community", "notes", "timetable", "lessons", "notices", "settings"];
       modalBody.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
           ${extra.map(id => {
@@ -184,6 +203,15 @@
 
     renderChrome() {
       const s = window.MyStudyStore.state.settings;
+      const isSmart = s.viewStyle === "smart";
+      const brandLabel = isSmart ? "MyStudy Smart" : "MyStudy";
+      document.title = `${brandLabel} — Electronic School Register`;
+
+      const brandTitleEl = document.querySelector(".brand-title");
+      if (brandTitleEl) {
+        brandTitleEl.innerHTML = isSmart ? `MyStudy<span class="smart-badge-pill">Smart</span>` : "MyStudy";
+      }
+
       const initials = (s.studentName || "MS")
         .split(" ")
         .filter(Boolean)
@@ -198,7 +226,12 @@
       document.getElementById("sidebar-year").textContent = s.schoolYear || "2026/2027";
 
       const navMeta = NAV_ITEMS.find(n => n.id === currentView) || NAV_ITEMS[0];
-      document.getElementById("topbar-title").textContent = currentView === "dashboard" ? "MyStudy" : t(navMeta.labelKey);
+      const topTitle = currentView === "dashboard"
+        ? brandLabel
+        : currentView === "registro"
+          ? (isSmart ? `${brandLabel} · ${t("smartRegister")}` : t("smartRegister"))
+          : t(navMeta.labelKey);
+      document.getElementById("topbar-title").textContent = topTitle;
       document.getElementById("topbar-subtitle").textContent = currentView === "dashboard" ? s.className : `${s.studentName} · ${s.schoolYear}`;
 
       const isDark = s.theme === "dark";
@@ -223,6 +256,7 @@
 
     renderSidebar() {
       const st = window.MyStudyStore.state;
+      const isSmart = st.settings.viewStyle === "smart";
       const pendingAgenda = st.agenda.filter(a => !a.done).length;
       const unjustified = st.absences.filter(a => !a.justified).length;
       const unreadNotes = st.notes.filter(n => !n.acknowledged).length;
@@ -235,7 +269,15 @@
         notices: unreadNotices
       };
 
-      document.getElementById("sidebar-nav").innerHTML = NAV_ITEMS.map(item => {
+      const items = isSmart
+        ? [
+            { id: "dashboard", icon: "home", labelKey: "smartToday" },
+            { id: "registro", icon: "lessons", labelKey: "smartRegister" },
+            ...NAV_ITEMS.slice(1)
+          ]
+        : NAV_ITEMS;
+
+      document.getElementById("sidebar-nav").innerHTML = items.map(item => {
         const count = badges[item.id] || 0;
         return `
           <button class="nav-item ${currentView === item.id ? "active" : ""}" data-nav="${item.id}" type="button">
@@ -249,8 +291,33 @@
 
     renderBottomNav() {
       const st = window.MyStudyStore.state;
+      const isSmart = st.settings.viewStyle === "smart";
       const hasMoreUnread = st.notes.some(n => !n.acknowledged) || st.notices.some(n => !n.read);
       const pendingAgenda = st.agenda.some(a => !a.done);
+
+      if (isSmart) {
+        const smartTabs = [
+          { id: "dashboard", icon: "home", labelKey: "smartToday" },
+          { id: "registro", icon: "lessons", labelKey: "smartRegister" },
+          { id: "agenda", icon: "agenda", labelKey: "agendaShort" },
+          { id: "myke", icon: "sparkles", labelKey: "myke" },
+          { id: "more", icon: "grid", labelKey: "more" }
+        ];
+        const moreViews = ["grades", "absences", "notes", "timetable", "lessons", "notices", "community", "settings"];
+        document.getElementById("bottom-nav").innerHTML = smartTabs.map(tab => {
+          const isActive = tab.id === "more" ? moreViews.includes(currentView) : currentView === tab.id;
+          const showDot = (tab.id === "agenda" && pendingAgenda) || (tab.id === "more" && hasMoreUnread);
+          return `
+            <button class="bottom-nav-item ${isActive ? "active" : ""}" data-nav="${tab.id}" type="button">
+              ${Icons[tab.icon]}
+              <span>${t(tab.labelKey)}</span>
+              ${showDot ? `<span class="bn-dot"></span>` : ""}
+            </button>
+          `;
+        }).join("");
+        return;
+      }
+
       const moreViews = ["myke", "community", "notes", "timetable", "lessons", "notices", "settings"];
 
       document.getElementById("bottom-nav").innerHTML = MOBILE_TABS.map(id => {
@@ -329,6 +396,24 @@
         const authTabBtn = e.target.closest("[data-auth-tab]");
         if (authTabBtn) {
           this.setAuthTab(authTabBtn.dataset.authTab);
+          return;
+        }
+
+        const setStyleBtn = e.target.closest("[data-set-style]");
+        if (setStyleBtn) {
+          this.setViewStyle(setStyleBtn.dataset.setStyle);
+          return;
+        }
+
+        const smartDayBtn = e.target.closest("[data-smart-day]");
+        if (smartDayBtn) {
+          window.MyStudyViews.uiState.smartDayOffset = Number(smartDayBtn.dataset.smartDay) || 0;
+          this.renderContent();
+          return;
+        }
+
+        if (e.target.closest("#smart-eye-toggle")) {
+          this.toggleHideAverages();
           return;
         }
 

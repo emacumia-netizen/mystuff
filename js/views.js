@@ -46,7 +46,8 @@
     communityCategory: "all",
     communitySearch: "",
     expandedNews: {},
-    openComments: {}
+    openComments: {},
+    smartDayOffset: 0
   };
 
   window.MyStudyViews = {
@@ -56,6 +57,343 @@
 
     /* ==================== 1. HOME / DASHBOARD ==================== */
     dashboard() {
+      if (window.MyStudyStore.state.settings.viewStyle === "smart") {
+        return this.smartOggi();
+      }
+      return this._classicDashboard();
+    },
+
+    /* ==================== 1B. MYSTUDY SMART — REGISTRO ==================== */
+    registro() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const hideAvg = st.settings.hideAverages;
+      const overallAvg = store.getOverallAverage("all");
+      const term1Avg = store.getOverallAverage("1");
+      const term2Avg = store.getOverallAverage("2");
+      const pass = Number(st.settings.passingGrade) || 6.0;
+
+      const avgColor = avg => {
+        if (hideAvg || avg == null) return "#a3a3a3";
+        if (avg >= pass) return "#6bbf24";
+        if (avg >= pass - 1) return "#ea9215";
+        return "#dc2626";
+      };
+
+      const pillClass = avg => {
+        if (hideAvg || avg == null) return "empty";
+        if (avg >= pass) return "pass";
+        if (avg >= pass - 1) return "warn";
+        return "fail";
+      };
+
+      const r = 45;
+      const circ = 2 * Math.PI * r;
+      const pct = overallAvg != null ? Math.max(0, Math.min(1, overallAvg / 10)) : 0;
+      const offset = hideAvg ? circ : circ * (1 - pct);
+      const ringStroke = avgColor(overallAvg);
+
+      const recentGrades = st.grades.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+
+      const countType = type => st.absences.filter(a => a.type === type).length;
+      const countUnjust = type => st.absences.filter(a => a.type === type && !a.justified).length;
+
+      const absCount = countType("absence");
+      const absUnj = countUnjust("absence");
+      const delCount = countType("delay");
+      const delUnj = countUnjust("delay");
+      const parCount = countType("partialAbsence");
+      const parUnj = countUnjust("partialAbsence");
+      const exitCount = countType("earlyExit");
+      const exitUnj = countUnjust("earlyExit");
+
+      const pendingAgendaCount = st.agenda.filter(a => !a.done).length;
+      const notesCount = st.notes.length;
+
+      return `
+        <div class="smart-page-wrap">
+          <div class="smart-curved-header">
+            <div class="smart-curved-title-row">
+              <h2 class="smart-curved-title">${t("smartRegister")}</h2>
+              <div class="smart-mode-pills">
+                <button class="smart-mode-pill" data-nav="dashboard" type="button">${t("smartToday")}</button>
+                <button class="smart-mode-pill active" data-nav="registro" type="button">${t("smartRegister")}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="smart-sheet">
+            <!-- Media valutazioni + Valutazioni card (matches Smart reference) -->
+            <section class="smart-card">
+              <div class="smart-card-head">
+                <span class="smart-card-title">${t("mediaValutazioni")}</span>
+                <button class="btn-icon" id="smart-eye-toggle" type="button" title="${t("hideAvgTitle")}">
+                  ${hideAvg ? Icons.eyeOff : Icons.eye}
+                </button>
+              </div>
+
+              <div class="smart-media-grid">
+                <div class="smart-ring" data-nav="grades" style="cursor:pointer;">
+                  <svg viewBox="0 0 110 110">
+                    <circle class="smart-ring-track" cx="55" cy="55" r="${r}"></circle>
+                    <circle class="smart-ring-fill" cx="55" cy="55" r="${r}"
+                      stroke="${ringStroke}"
+                      stroke-dasharray="${circ.toFixed(2)}"
+                      stroke-dashoffset="${offset.toFixed(2)}"></circle>
+                  </svg>
+                  <div class="smart-ring-center">
+                    <span class="smart-ring-num" style="color:${hideAvg ? "var(--text-muted)" : ringStroke}">
+                      ${hideAvg ? "••" : (overallAvg != null ? overallAvg.toFixed(1) : "—")}
+                    </span>
+                    <span class="smart-ring-sub">${st.settings.language === "it" ? "Media" : "Avg"}</span>
+                  </div>
+                </div>
+
+                <div class="smart-term-bars">
+                  <div class="smart-term-item" data-nav="grades" style="cursor:pointer;">
+                    <div class="smart-term-pill ${pillClass(term1Avg)}">
+                      ${hideAvg ? "•••" : (term1Avg != null ? term1Avg.toFixed(1) : "—")}
+                    </div>
+                    <span class="smart-term-lbl">${t("term1")}</span>
+                  </div>
+                  <div class="smart-term-item" data-nav="grades" style="cursor:pointer;">
+                    <div class="smart-term-pill ${pillClass(term2Avg)}">
+                      ${hideAvg ? "•••" : (term2Avg != null ? term2Avg.toFixed(1) : "0")}
+                    </div>
+                    <span class="smart-term-lbl">${t("term2")}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="smart-card-head" style="margin-bottom:10px;cursor:pointer;" data-nav="grades">
+                <span class="smart-card-title">${st.settings.language === "it" ? "Valutazioni" : t("grades")} <span class="smart-arrow">&rarr;</span></span>
+                <button class="btn btn-sm btn-secondary" data-open-modal="grade" type="button">+ ${t("add")}</button>
+              </div>
+
+              ${recentGrades.length ? `
+                <div class="smart-grades-mini-grid">
+                  ${recentGrades.map(g => {
+                    const sub = store.getSubject(g.subjectId);
+                    const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
+                    return `
+                      <div class="smart-grade-mini" data-nav="grades">
+                        <div class="smart-pastel-circle ${status}">${esc(g.display || g.value)}</div>
+                        <div class="smart-grade-subname">${esc(sub.name)}</div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<p style="font-size:0.82rem;color:var(--text-secondary);">${t("noGradesDesc")}</p>`}
+            </section>
+
+            <!-- Assenze 2x2 Color-Coded Circle Card -->
+            <section class="smart-card">
+              <div class="smart-card-head" style="cursor:pointer;" data-nav="absences">
+                <span class="smart-card-title">${t("absences")} <span class="smart-arrow">&rarr;</span></span>
+                <button class="btn btn-sm btn-secondary" data-open-modal="absence" type="button">+ ${t("add")}</button>
+              </div>
+
+              <div class="smart-abs-grid">
+                <div class="smart-abs-item" data-nav="absences">
+                  <div class="smart-abs-dot red">${absCount}</div>
+                  <div>
+                    <div class="smart-abs-title">${st.settings.language === "it" ? "Assenze" : t("absences")}</div>
+                    <div class="smart-abs-sub">${absUnj} ${t("toJustify")}</div>
+                  </div>
+                </div>
+                <div class="smart-abs-item" data-nav="absences">
+                  <div class="smart-abs-dot orange">${delCount}</div>
+                  <div>
+                    <div class="smart-abs-title">${st.settings.language === "it" ? "Ritardi" : t("delay")}</div>
+                    <div class="smart-abs-sub">${delUnj} ${t("toJustify")}</div>
+                  </div>
+                </div>
+                <div class="smart-abs-item" data-nav="absences">
+                  <div class="smart-abs-dot blue">${parCount}</div>
+                  <div>
+                    <div class="smart-abs-title">${t("partialAbsence")}</div>
+                    <div class="smart-abs-sub">${parUnj} ${t("toJustify")}</div>
+                  </div>
+                </div>
+                <div class="smart-abs-item" data-nav="absences">
+                  <div class="smart-abs-dot yellow">${exitCount}</div>
+                  <div>
+                    <div class="smart-abs-title">${st.settings.language === "it" ? "Uscite" : t("earlyExit")}</div>
+                    <div class="smart-abs-sub">${exitUnj} ${t("toJustify")}</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Bottom 2-Column Smart Action Tiles -->
+            <div class="smart-links-grid">
+              <button class="smart-link-tile" data-nav="notes" type="button">
+                <span class="smart-link-tile-title">${t("notes")}</span>
+                <div class="smart-link-tile-bottom">
+                  <span class="smart-link-tile-meta">${notesCount} ${t("notes").toLowerCase()}</span>
+                  <span class="smart-arrow">&rarr;</span>
+                </div>
+              </button>
+              <button class="smart-link-tile" data-nav="agenda" type="button">
+                <span class="smart-link-tile-title">${t("agendaShort")}</span>
+                <div class="smart-link-tile-bottom">
+                  <span class="smart-link-tile-meta">${pendingAgendaCount} ${t("pending").toLowerCase()}</span>
+                  <span class="smart-arrow">&rarr;</span>
+                </div>
+              </button>
+              <button class="smart-link-tile" data-nav="myke" type="button">
+                <span class="smart-link-tile-title">${t("myke")}</span>
+                <div class="smart-link-tile-bottom">
+                  <span class="smart-link-tile-meta">${st.settings.language === "it" ? "Tutor studio" : "Study coach"}</span>
+                  <span class="smart-arrow">&rarr;</span>
+                </div>
+              </button>
+              <button class="smart-link-tile" data-nav="community" type="button">
+                <span class="smart-link-tile-title">${t("community")}</span>
+                <div class="smart-link-tile-bottom">
+                  <span class="smart-link-tile-meta">${st.settings.language === "it" ? "News scuola" : "School news"}</span>
+                  <span class="smart-arrow">&rarr;</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+
+    /* ==================== 1C. MYSTUDY SMART — OGGI ==================== */
+    smartOggi() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const it = st.settings.language === "it";
+      const dayNames = t("daysShort");
+
+      const selectedOffset = Number(uiState.smartDayOffset) || 0;
+      const selectedIso = store.offsetDate(selectedOffset);
+
+      const days = [];
+      for (let off = -3; off <= 3; off++) {
+        const iso = store.offsetDate(off);
+        const dt = new Date(iso + "T00:00:00");
+        days.push({ off, iso, num: dt.getDate(), dow: dayNames[dt.getDay()] });
+      }
+
+      const unjustItem = st.absences.find(a => !a.justified);
+      const att = store.getAttendanceStats();
+
+      // Tasks for selected day, or next upcoming pending tasks
+      const dayTasks = st.agenda.filter(a => a.dueDate === selectedIso);
+      const displayTasks = dayTasks.length
+        ? dayTasks
+        : st.agenda.filter(a => !a.done).slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4);
+
+      const recentGrades = st.grades.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+
+      return `
+        <div class="smart-page-wrap">
+          <div class="smart-curved-header">
+            <div class="smart-curved-title-row">
+              <div>
+                <div style="font-size:0.74rem;opacity:0.85;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">MyStudy Smart</div>
+                <h2 class="smart-curved-title">${t("smartToday")}</h2>
+              </div>
+              <div class="smart-mode-pills">
+                <button class="smart-mode-pill active" data-nav="dashboard" type="button">${t("smartToday")}</button>
+                <button class="smart-mode-pill" data-nav="registro" type="button">${t("smartRegister")}</button>
+              </div>
+            </div>
+
+            <div class="smart-day-strip">
+              ${days.map(d => `
+                <button class="smart-day-btn ${d.off === selectedOffset ? "selected" : ""}" data-smart-day="${d.off}" type="button">
+                  <span class="smart-day-dow">${esc(d.dow)}</span>
+                  <span class="smart-day-num">${d.num}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="smart-sheet">
+            <!-- Amber Unjustified Alert Banner (or Green OK pill) -->
+            ${unjustItem ? `
+              <button class="smart-alert-banner" data-nav="absences" type="button">
+                <div>
+                  <div class="smart-alert-title">${t(unjustItem.type)}</div>
+                  <div class="smart-alert-sub">${t("toJustify")} &middot; ${formatDate(unjustItem.date)}${unjustItem.time ? ` (${esc(unjustItem.time)})` : ""}</div>
+                </div>
+                <span class="smart-alert-icon">${Icons.absences}</span>
+              </button>
+            ` : `
+              <button class="smart-alert-banner ok" data-nav="absences" type="button">
+                <div>
+                  <div class="smart-alert-title">${t("allJustified")}</div>
+                  <div class="smart-alert-sub">${t("attendanceRate")}: ${att.rate.toFixed(1)}%</div>
+                </div>
+                <span class="smart-alert-icon">${Icons.check}</span>
+              </button>
+            `}
+
+            <!-- Compiti Section -->
+            <div class="smart-section-row">
+              <span class="smart-section-heading">${it ? "Compiti" : t("homework")}</span>
+              <button class="smart-see-all" data-nav="agenda" type="button">${it ? "Vedi Tutti" : t("viewAll")} &rarr;</button>
+            </div>
+            <section class="smart-card">
+              ${displayTasks.length ? displayTasks.map(item => {
+                const sub = store.getSubject(item.subjectId);
+                return `
+                  <div style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);" class="${item.done ? "done" : ""}">
+                    <button class="task-checkbox ${item.done ? "checked" : ""}" data-toggle-task="${item.id}" type="button" aria-label="${t("markDone")}">
+                      ${item.done ? Icons.check : ""}
+                    </button>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:0.84rem;font-weight:800;text-transform:uppercase;letter-spacing:0.02em;">${esc(sub.name)}</div>
+                      <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">${formatDate(item.dueDate)} &middot; ${t(item.kind || "homework")}</div>
+                      <div style="font-size:0.88rem;margin-top:4px;${item.done ? "text-decoration:line-through;opacity:0.6;" : ""}">${esc(item.title)}</div>
+                    </div>
+                  </div>
+                `;
+              }).join("") : `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <span style="font-size:0.84rem;color:var(--text-secondary);">${t("noAgendaDesc")}</span>
+                  <button class="btn btn-sm btn-primary" data-open-modal="agenda" type="button">+ ${t("add")}</button>
+                </div>
+              `}
+            </section>
+
+            <!-- Valutazioni Section -->
+            <div class="smart-section-row">
+              <span class="smart-section-heading">${it ? "Valutazioni" : t("grades")}</span>
+              <button class="smart-see-all" data-nav="grades" type="button">${it ? "Vedi Tutti" : t("viewAll")} &rarr;</button>
+            </div>
+            ${recentGrades.length ? `
+              <div class="smart-grade-carousel">
+                ${recentGrades.map(g => {
+                  const sub = store.getSubject(g.subjectId);
+                  const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
+                  return `
+                    <div class="smart-grade-square" data-nav="grades">
+                      <div class="smart-pastel-circle ${status}">${esc(g.display || g.value)}</div>
+                      <div>
+                        <div class="smart-grade-subname">${esc(sub.name)}</div>
+                        <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:3px;">${t(g.type || "written")} &middot; ${formatDate(g.date)}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `
+              <div class="smart-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <span style="font-size:0.84rem;color:var(--text-secondary);">${t("noGradesDesc")}</span>
+                <button class="btn btn-sm btn-primary" data-open-modal="grade" type="button">+ ${t("add")}</button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    },
+
+    _classicDashboard() {
       const store = window.MyStudyStore;
       const st = store.state;
       const hideAvg = st.settings.hideAverages;
@@ -1004,6 +1342,47 @@
           </div>
 
           <div style="display:flex;flex-direction:column;gap:18px;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${t("displayStyle")}</div>
+              </div>
+              <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px;">${t("displayStyleDesc")}</p>
+              <div class="style-picker-grid">
+                <button type="button" class="style-option-card ${(s.viewStyle || "default") === "default" ? "active" : ""}" data-set-style="default">
+                  <div class="style-preview-box">
+                    <div class="style-preview-default-top"></div>
+                    <div class="style-preview-default-body">
+                      <div class="style-preview-block"></div>
+                      <div class="style-preview-block"></div>
+                    </div>
+                  </div>
+                  <div class="style-option-head">
+                    <span class="style-option-title">${t("styleDefaultTitle")}</span>
+                    ${(s.viewStyle || "default") === "default" ? `<span class="badge badge-pass">${t("styleActive")}</span>` : ""}
+                  </div>
+                  <span class="style-option-desc">${t("styleDefaultDesc")}</span>
+                </button>
+
+                <button type="button" class="style-option-card ${s.viewStyle === "smart" ? "active" : ""}" data-set-style="smart">
+                  <div class="style-preview-box">
+                    <div class="style-preview-smart-top"></div>
+                    <div class="style-preview-smart-sheet">
+                      <div class="style-preview-smart-ring"></div>
+                      <div class="style-preview-smart-bars">
+                        <div class="style-preview-smart-bar"></div>
+                        <div class="style-preview-smart-bar muted"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="style-option-head">
+                    <span class="style-option-title">${t("styleSmartTitle")}</span>
+                    ${s.viewStyle === "smart" ? `<span class="badge badge-pass">${t("styleActive")}</span>` : ""}
+                  </div>
+                  <span class="style-option-desc">${t("styleSmartDesc")}</span>
+                </button>
+              </div>
+            </div>
+
             <div class="card">
               <div class="card-header">
                 <div class="card-title">${t("manageSubjects")} (${subjects.length})</div>

@@ -197,7 +197,21 @@ window.MyStudyI18n = {
     scanNextStep: "Next Step",
     scanFinishReview: "Review & Import",
     scanImportedToast: "Scan data imported successfully!",
-    scanEditRawText: "Paste / Edit OCR text"
+    scanEditRawText: "Paste / Edit OCR text",
+    displayStyle: "Display Style",
+    displayStyleDesc: "Choose between classic MyStudy layout and the modern MyStudy Smart interface.",
+    styleDefaultTitle: "Default (Classic)",
+    styleDefaultDesc: "The classic MyStudy dashboard with full widgets and shortcuts.",
+    styleSmartTitle: "MyStudy Smart",
+    styleSmartDesc: "Cleaner, faster curved-card layout with Oggi & Registro overview.",
+    styleActive: "Active",
+    smartToday: "Today",
+    smartRegister: "Register",
+    mediaValutazioni: "Grade Average",
+    toJustify: "to justify",
+    allJustified: "All justified",
+    styleSwitchedDefault: "Switched to Default view (MyStudy)",
+    styleSwitchedSmart: "Switched to MyStudy Smart!"
   },
   it: {
     appName: "MyStudy",
@@ -396,7 +410,21 @@ window.MyStudyI18n = {
     scanNextStep: "Prossimo passaggio",
     scanFinishReview: "Riepilogo e Importa",
     scanImportedToast: "Dati della scansione importati nel registro!",
-    scanEditRawText: "Incolla / Correggi testo OCR"
+    scanEditRawText: "Incolla / Correggi testo OCR",
+    displayStyle: "Stile di Visualizzazione",
+    displayStyleDesc: "Scegli tra la visualizzazione classica Default e la nuova interfaccia MyStudy Smart.",
+    styleDefaultTitle: "Default (Classico)",
+    styleDefaultDesc: "La visualizzazione classica di MyStudy usata finora.",
+    styleSmartTitle: "MyStudy Smart",
+    styleSmartDesc: "Interfaccia moderna e intuitiva con schermate Oggi e Registro.",
+    styleActive: "Attivo",
+    smartToday: "Oggi",
+    smartRegister: "Registro",
+    mediaValutazioni: "Media valutazioni",
+    toJustify: "da giustificare",
+    allJustified: "Tutto giustificato",
+    styleSwitchedDefault: "Visualizzazione Default (MyStudy) attivata",
+    styleSwitchedSmart: "MyStudy Smart attivato!"
   }
 };
 
