@@ -124,7 +124,7 @@
       const next = style === "smart" ? "smart" : "default";
       if (s.viewStyle === next) return;
       s.viewStyle = next;
-      if (next === "default" && (currentView === "registro" || currentView === "subjectDetail")) {
+      if (next === "default" && (currentView === "registro" || currentView === "oggi" || currentView === "subjectDetail")) {
         currentView = currentView === "subjectDetail" ? "grades" : "dashboard";
       }
       this.closeSmartGradeSheet();
@@ -328,8 +328,8 @@
 
       const items = isSmart
         ? [
-            { id: "dashboard", icon: "home", labelKey: "smartToday" },
-            { id: "registro", icon: "lessons", labelKey: "smartRegister" },
+            { id: "dashboard", icon: "lessons", labelKey: "smartRegister" },
+            { id: "oggi", icon: "home", labelKey: "smartToday" },
             ...NAV_ITEMS.slice(1)
           ]
         : NAV_ITEMS;
@@ -354,15 +354,19 @@
 
       if (isSmart) {
         const smartTabs = [
-          { id: "dashboard", icon: "home", labelKey: "smartToday" },
-          { id: "registro", icon: "lessons", labelKey: "smartRegister" },
+          { id: "oggi", icon: "home", labelKey: "smartToday" },
           { id: "agenda", icon: "agenda", labelKey: "agendaShort" },
+          { id: "dashboard", icon: "lessons", labelKey: "smartRegister" },
           { id: "myke", icon: "sparkles", labelKey: "myke" },
           { id: "more", icon: "grid", labelKey: "more" }
         ];
         const moreViews = ["grades", "subjectDetail", "absences", "notes", "timetable", "lessons", "notices", "community", "settings"];
         document.getElementById("bottom-nav").innerHTML = smartTabs.map(tab => {
-          const isActive = tab.id === "more" ? moreViews.includes(currentView) : currentView === tab.id;
+          const isActive = tab.id === "more"
+            ? moreViews.includes(currentView)
+            : tab.id === "dashboard"
+              ? (currentView === "dashboard" || currentView === "registro")
+              : currentView === tab.id;
           const showDot = (tab.id === "agenda" && pendingAgenda) || (tab.id === "more" && hasMoreUnread);
           return `
             <button class="bottom-nav-item ${isActive ? "active" : ""}" data-nav="${tab.id}" type="button">

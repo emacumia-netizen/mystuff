@@ -3262,21 +3262,19 @@ button {
   font-size: 1rem;
 }
 
-/* Smart Registro: Media Ring + Term Pill Bars */
+/* Smart Registro: Media Ring + Term Pill Bars (Always side-by-side on mobile too!) */
 .smart-media-grid {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 20px;
+  grid-template-columns: 124px 1fr;
+  gap: 18px;
   align-items: center;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
+  margin-bottom: 22px;
 }
 
 .smart-ring {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 124px;
+  height: 124px;
   flex-shrink: 0;
 }
 
@@ -3289,12 +3287,12 @@ button {
 .smart-ring-track {
   fill: none;
   stroke: var(--border);
-  stroke-width: 11;
+  stroke-width: 12;
 }
 
 .smart-ring-fill {
   fill: none;
-  stroke-width: 11;
+  stroke-width: 12;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3309,28 +3307,29 @@ button {
 }
 
 .smart-ring-num {
-  font-size: 1.5rem;
+  font-size: 1.55rem;
   font-weight: 800;
   line-height: 1;
 }
 
 .smart-ring-sub {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  margin-top: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 4px;
 }
 
 .smart-term-bars {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .smart-term-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .smart-term-pill {
@@ -3341,14 +3340,14 @@ button {
   justify-content: center;
   color: #ffffff;
   font-weight: 800;
-  font-size: 0.94rem;
+  font-size: 0.96rem;
   letter-spacing: -0.01em;
 }
 
-.smart-term-pill.pass { background: #6bbf24; }
+.smart-term-pill.pass { background: #6cb41a; }
 .smart-term-pill.warn { background: #ea9215; }
 .smart-term-pill.fail { background: #dc2626; }
-.smart-term-pill.empty { background: #a3a3a3; }
+.smart-term-pill.empty { background: #9e9e9e; }
 
 [data-theme="dark"] .smart-term-pill.empty {
   background: #333333;
@@ -3356,26 +3355,27 @@ button {
 }
 
 .smart-term-lbl {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  padding-left: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-left: 2px;
 }
 
-/* Smart Registro: 2-column Pastel Grade Chips Grid */
+/* Smart Registro: 2-column Pastel Grade Chips Grid (Always 2 columns even on mobile) */
 .smart-grades-mini-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
 }
 
 .smart-grade-mini {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px;
+  gap: 9px;
+  padding: 4px;
   border-radius: 14px;
   cursor: pointer;
+  min-width: 0;
   transition: background var(--transition);
 }
 
@@ -3384,31 +3384,31 @@ button {
 }
 
 .smart-pastel-circle {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   flex-shrink: 0;
 }
 
-.smart-pastel-circle.pass { background: #daf3c5; color: #4d9414; }
+.smart-pastel-circle.pass { background: #d6efc0; color: #5aa314; }
 .smart-pastel-circle.warn { background: #fee9c3; color: #c77700; }
 .smart-pastel-circle.fail { background: #fcd6da; color: #c62828; }
 .smart-pastel-circle.neutral { background: #d6ecff; color: #1565c0; }
 
-[data-theme="dark"] .smart-pastel-circle.pass { background: rgba(107, 191, 36, 0.22); color: #8ee045; }
+[data-theme="dark"] .smart-pastel-circle.pass { background: rgba(108, 180, 26, 0.22); color: #8ee045; }
 [data-theme="dark"] .smart-pastel-circle.warn { background: rgba(234, 146, 21, 0.22); color: #fbbf24; }
 [data-theme="dark"] .smart-pastel-circle.fail { background: rgba(220, 38, 38, 0.24); color: #f87171; }
 [data-theme="dark"] .smart-pastel-circle.neutral { background: rgba(30, 136, 229, 0.24); color: #60a5fa; }
 
 .smart-grade-subname {
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 900;
   text-transform: uppercase;
-  line-height: 1.25;
+  line-height: 1.22;
   letter-spacing: 0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3417,20 +3417,21 @@ button {
   -webkit-box-orient: vertical;
 }
 
-/* Smart Registro: 2x2 Color-Coded Absences Grid */
+/* Smart Registro: 2x2 Color-Coded Absences Grid (Always 2x2 even on mobile) */
 .smart-abs-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 10px;
 }
 
 .smart-abs-item {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 6px;
+  gap: 10px;
+  padding: 4px;
   border-radius: 14px;
   cursor: pointer;
+  min-width: 0;
   transition: background var(--transition);
 }
 
@@ -3444,27 +3445,31 @@ button {
   border-radius: 50%;
   color: #ffffff;
   font-weight: 800;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 
-.smart-abs-dot.red { background: #dc2626; }
-.smart-abs-dot.orange { background: #ea9215; }
-.smart-abs-dot.blue { background: #1e88e5; }
-.smart-abs-dot.yellow { background: #eab308; }
+.smart-abs-dot.red { background: #c80e13; }
+.smart-abs-dot.orange { background: #c68308; }
+.smart-abs-dot.blue { background: #1083c9; }
+.smart-abs-dot.yellow { background: #dfb414; }
 
 .smart-abs-title {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 800;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .smart-abs-sub {
   font-size: 0.74rem;
   color: var(--text-secondary);
   margin-top: 2px;
+  line-height: 1.25;
 }
 
 /* Smart Registro: Bottom 2-Col Quick Link Cards */
@@ -3657,14 +3662,12 @@ button {
     grid-template-columns: 1fr;
   }
   .smart-media-grid {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    grid-template-columns: 114px 1fr;
+    gap: 14px;
   }
-  .smart-term-bars {
-    width: 100%;
-  }
-  .smart-grades-mini-grid, .smart-abs-grid {
-    grid-template-columns: 1fr;
+  .smart-ring {
+    width: 114px;
+    height: 114px;
   }
 }
 

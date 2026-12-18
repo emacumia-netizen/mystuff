@@ -102,12 +102,16 @@
     /* ==================== 1. HOME / DASHBOARD ==================== */
     dashboard() {
       if (window.MyStudyStore.state.settings.viewStyle === "smart") {
-        return this.smartOggi();
+        return this.registro();
       }
       return this._classicDashboard();
     },
 
-    /* ==================== 1B. MYSTUDY SMART — REGISTRO ==================== */
+    oggi() {
+      return this.smartOggi();
+    },
+
+    /* ==================== 1B. MYSTUDY SMART — HOME (REGISTRO) ==================== */
     registro() {
       const store = window.MyStudyStore;
       const st = store.state;
@@ -119,7 +123,7 @@
 
       const avgColor = avg => {
         if (hideAvg || avg == null) return "#a3a3a3";
-        if (avg >= pass) return "#6bbf24";
+        if (avg >= pass) return "#6cb41a";
         if (avg >= pass - 1) return "#ea9215";
         return "#dc2626";
       };
@@ -137,7 +141,7 @@
       const offset = hideAvg ? circ : circ * (1 - pct);
       const ringStroke = avgColor(overallAvg);
 
-      const recentGrades = st.grades.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+      const recentGrades = st.grades.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 
       const countType = type => st.absences.filter(a => a.type === type).length;
       const countUnjust = type => st.absences.filter(a => a.type === type && !a.justified).length;
@@ -159,23 +163,12 @@
           <div class="smart-curved-header">
             <div class="smart-curved-title-row">
               <h2 class="smart-curved-title">${t("smartRegister")}</h2>
-              <div class="smart-mode-pills">
-                <button class="smart-mode-pill" data-nav="dashboard" type="button">${t("smartToday")}</button>
-                <button class="smart-mode-pill active" data-nav="registro" type="button">${t("smartRegister")}</button>
-              </div>
             </div>
           </div>
 
           <div class="smart-sheet">
-            <!-- Media valutazioni + Valutazioni card (matches Smart reference) -->
+            <!-- Media Ring + Term Pills + Valutazioni 2-Col Card (exact match to Smart Home screenshot) -->
             <section class="smart-card">
-              <div class="smart-card-head">
-                <span class="smart-card-title">${t("mediaValutazioni")}</span>
-                <button class="btn-icon" id="smart-eye-toggle" type="button" title="${t("hideAvgTitle")}">
-                  ${hideAvg ? Icons.eyeOff : Icons.eye}
-                </button>
-              </div>
-
               <div class="smart-media-grid">
                 <div class="smart-ring" data-nav="grades" style="cursor:pointer;">
                   <svg viewBox="0 0 110 110">
@@ -209,7 +202,7 @@
                 </div>
               </div>
 
-              <div class="smart-card-head" style="margin-bottom:10px;cursor:pointer;" data-nav="grades">
+              <div class="smart-card-head" style="margin-bottom:12px;cursor:pointer;" data-nav="grades">
                 <span class="smart-card-title">${st.settings.language === "it" ? "Valutazioni" : t("grades")} <span class="smart-arrow">&rarr;</span></span>
               </div>
 
@@ -226,7 +219,7 @@
                     `;
                   }).join("")}
                 </div>
-              ` : `<p style="font-size:0.82rem;color:var(--text-secondary);">${t("noGradesDesc")}</p>`}
+              ` : `<p style="font-size:0.82rem;color:var(--text-secondary);">${st.settings.language === "it" ? "Nessuna valutazione inserita." : "No grades recorded yet."}</p>`}
             </section>
 
             <!-- Assenze 2x2 Color-Coded Circle Card -->
@@ -238,28 +231,28 @@
               <div class="smart-abs-grid">
                 <div class="smart-abs-item" data-nav="absences">
                   <div class="smart-abs-dot red">${absCount}</div>
-                  <div>
+                  <div style="min-width:0;">
                     <div class="smart-abs-title">${st.settings.language === "it" ? "Assenze" : t("absences")}</div>
                     <div class="smart-abs-sub">${absUnj} ${t("toJustify")}</div>
                   </div>
                 </div>
                 <div class="smart-abs-item" data-nav="absences">
                   <div class="smart-abs-dot orange">${delCount}</div>
-                  <div>
+                  <div style="min-width:0;">
                     <div class="smart-abs-title">${st.settings.language === "it" ? "Ritardi" : t("delay")}</div>
                     <div class="smart-abs-sub">${delUnj} ${t("toJustify")}</div>
                   </div>
                 </div>
                 <div class="smart-abs-item" data-nav="absences">
                   <div class="smart-abs-dot blue">${parCount}</div>
-                  <div>
-                    <div class="smart-abs-title">${t("partialAbsence")}</div>
+                  <div style="min-width:0;">
+                    <div class="smart-abs-title">${st.settings.language === "it" ? "Assenze Parziali" : t("partialAbsence")}</div>
                     <div class="smart-abs-sub">${parUnj} ${t("toJustify")}</div>
                   </div>
                 </div>
                 <div class="smart-abs-item" data-nav="absences">
                   <div class="smart-abs-dot yellow">${exitCount}</div>
-                  <div>
+                  <div style="min-width:0;">
                     <div class="smart-abs-title">${st.settings.language === "it" ? "Uscite" : t("earlyExit")}</div>
                     <div class="smart-abs-sub">${exitUnj} ${t("toJustify")}</div>
                   </div>
@@ -336,10 +329,6 @@
           <div class="smart-curved-header">
             <div class="smart-curved-title-row">
               <h2 class="smart-curved-title">${t("smartToday")}</h2>
-              <div class="smart-mode-pills">
-                <button class="smart-mode-pill active" data-nav="dashboard" type="button">${t("smartToday")}</button>
-                <button class="smart-mode-pill" data-nav="registro" type="button">${t("smartRegister")}</button>
-              </div>
             </div>
 
             <div class="smart-day-strip">
