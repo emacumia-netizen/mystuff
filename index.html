@@ -41,62 +41,33 @@
       </div>
 
       <div class="auth-body">
-        <div class="auth-tabs" role="tablist">
-          <button class="auth-tab active" id="auth-tab-signup" data-auth-tab="signup" type="button" role="tab">Create Account</button>
-          <button class="auth-tab" id="auth-tab-login" data-auth-tab="login" type="button" role="tab">Sign In</button>
+        <div class="auth-suspended-box">
+          <div class="auth-suspended-icon" aria-hidden="true">!</div>
+          <h2 class="auth-suspended-title" data-i18n="signupSuspendedTitle">MyStudy — Creazione account temporaneamente sospesa</h2>
+          <p class="auth-suspended-desc" data-i18n="signupSuspendedDesc">Se avevi un account in precedenza, carica il tuo file JSON per recuperarlo e accedere al sito.</p>
+          <label class="btn btn-primary auth-submit-btn" style="cursor:pointer;">
+            <span id="auth-json-icon"></span>
+            <span data-i18n="importAccountJsonBtn">Importa file JSON</span>
+            <input type="file" id="auth-recover-json-input" accept=".json,application/json,text/plain" style="display:none;" />
+          </label>
         </div>
 
         <div class="auth-error hidden" id="auth-error" role="alert"></div>
 
-        <!-- Sign Up Form -->
-        <form id="signup-form" class="auth-form">
-          <div class="form-grid" style="margin-bottom:12px;">
+        <details class="auth-existing-details">
+          <summary data-i18n="orSignInExisting">Oppure accedi con un account già salvato</summary>
+          <form id="login-form" class="auth-form" style="margin-top:14px;">
             <div class="form-group">
               <label class="form-label" data-i18n="username">Username</label>
-              <input class="form-input" name="username" required minlength="3" autocomplete="username" placeholder="e.g. marco.rossi" />
+              <input class="form-input" name="username" required autocomplete="username" placeholder="Your username" />
             </div>
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom:14px;">
               <label class="form-label" data-i18n="password">Password</label>
-              <input class="form-input" type="password" name="password" required minlength="4" autocomplete="new-password" placeholder="Min. 4 characters" />
+              <input class="form-input" type="password" name="password" required autocomplete="current-password" placeholder="Your password" />
             </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" data-i18n="fullName">Full Name</label>
-            <input class="form-input" name="name" required autocomplete="name" placeholder="e.g. Marco Rossi" />
-          </div>
-          <div class="form-grid" style="margin-bottom:16px;">
-            <div class="form-group">
-              <label class="form-label" data-i18n="schoolLabel">School</label>
-              <input class="form-input" name="school" required placeholder="e.g. Liceo Galilei" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" data-i18n="gradeClassLabel">Grade / Class</label>
-              <input class="form-input" name="grade" required placeholder="e.g. 4ª B / 11th Grade" />
-            </div>
-          </div>
-          <button class="btn btn-primary auth-submit-btn" type="submit" data-i18n="signupBtn">Create My Account</button>
-          <p class="auth-switch-hint">
-            <span data-i18n="alreadyHaveAccount">Already have an account?</span>
-            <button type="button" class="auth-link-btn" data-auth-tab="login" data-i18n="switchToLogin">Sign in</button>
-          </p>
-        </form>
-
-        <!-- Login Form -->
-        <form id="login-form" class="auth-form hidden">
-          <div class="form-group">
-            <label class="form-label" data-i18n="username">Username</label>
-            <input class="form-input" name="username" required autocomplete="username" placeholder="Your username" />
-          </div>
-          <div class="form-group" style="margin-bottom:18px;">
-            <label class="form-label" data-i18n="password">Password</label>
-            <input class="form-input" type="password" name="password" required autocomplete="current-password" placeholder="Your password" />
-          </div>
-          <button class="btn btn-primary auth-submit-btn" type="submit" data-i18n="loginBtn">Sign In to MyStudy</button>
-          <p class="auth-switch-hint">
-            <span data-i18n="noAccountYet">New to MyStudy?</span>
-            <button type="button" class="auth-link-btn" data-auth-tab="signup" data-i18n="switchToSignup">Create an account</button>
-          </p>
-        </form>
+            <button class="btn btn-secondary auth-submit-btn" type="submit" data-i18n="loginBtn">Sign In to MyStudy</button>
+          </form>
+        </details>
       </div>
     </div>
   </div>

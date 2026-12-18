@@ -105,51 +105,50 @@ function sanitizeAccount(acc) {
 async function handleApi(req, res, urlPath) {
   try {
     if (req.method === "POST" && urlPath === "/api/auth/register") {
-      const body = await parseBody(req);
-      const username = String(body.username || "").trim();
-      const password = String(body.password || "");
-      const name = String(body.name || "").trim();
-      const school = String(body.school || "").trim();
-      const grade = String(body.grade || "").trim();
+      return sendJson(res, 403, { error: "MyStudy: creazione account temporaneamente sospesa. Carica il tuo file JSON per recuperare un account esistente." });
+    }
 
-      if (!username || username.length < 3) {
-        return sendJson(res, 400, { error: "Username must be at least 3 characters." });
+    if (req.method === "POST" && urlPath === "/api/auth/recover") {
+      const body = await parseBody(req);
+      const reg = body.register;
+      if (!reg || typeof reg !== "object") {
+        return sendJson(res, 400, { error: "File JSON non valido." });
       }
-      if (!password || password.length < 4) {
-        return sendJson(res, 400, { error: "Password must be at least 4 characters." });
-      }
-      if (!name || !school || !grade) {
-        return sendJson(res, 400, { error: "Please fill in Name, School, and Grade." });
-      }
+      const s = reg.settings || {};
+      const username = String(s.username || s.studentName || "student").trim().toLowerCase().replace(/\s+/g, ".") || "student";
+      const name = String(s.studentName || "Studente").trim();
+      const school = String(s.schoolName || "").trim();
+      const grade = String(s.className || "").trim();
 
       const db = readDb();
-      const exists = db.accounts.some(a => a.username.toLowerCase() === username.toLowerCase());
-      if (exists) {
-        return sendJson(res, 409, { error: "Username is already taken. Try logging in or pick another username." });
+      let account = db.accounts.find(a => a.username.toLowerCase() === username.toLowerCase());
+      const token = crypto.randomBytes(24).toString("hex");
+
+      if (account) {
+        account.name = name || account.name;
+        account.school = school || account.school;
+        account.grade = grade || account.grade;
+        account.register = reg;
+      } else {
+        const { salt, hash } = hashPassword(crypto.randomBytes(16).toString("hex"));
+        account = {
+          id: "usr_" + crypto.randomBytes(8).toString("hex"),
+          username,
+          passwordSalt: salt,
+          passwordHash: hash,
+          name,
+          school,
+          grade,
+          createdAt: new Date().toISOString(),
+          register: reg
+        };
+        db.accounts.push(account);
       }
 
-      const { salt, hash } = hashPassword(password);
-      const id = "usr_" + crypto.randomBytes(8).toString("hex");
-      const token = crypto.randomBytes(24).toString("hex");
-      const initialRegister = body.initialRegister && typeof body.initialRegister === "object" ? body.initialRegister : null;
-
-      const account = {
-        id,
-        username,
-        passwordSalt: salt,
-        passwordHash: hash,
-        name,
-        school,
-        grade,
-        createdAt: new Date().toISOString(),
-        register: initialRegister
-      };
-
-      db.accounts.push(account);
-      db.sessions[token] = id;
+      db.sessions[token] = account.id;
       writeDb(db);
 
-      return sendJson(res, 201, {
+      return sendJson(res, 200, {
         token,
         user: sanitizeAccount(account),
         register: account.register

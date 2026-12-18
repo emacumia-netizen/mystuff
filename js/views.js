@@ -66,6 +66,8 @@
     expandedNews: {},
     openComments: {},
     smartDayOffset: 0,
+    smartAgendaOffset: null,
+    smartAgendaCat: "all",
     smartGradesTab: "latest",
     smartSubjectId: null,
     smartSubjectTab: "latest"
@@ -1009,6 +1011,265 @@
 
     /* ==================== 3. AGENDA & HOMEWORK ==================== */
     agenda() {
+      if (this._isSmart()) return this.smartAgenda();
+      return this._classicAgenda();
+    },
+
+    /* ==================== 3B. MYSTUDY SMART — AGENDA (Assistente Virtuale + Color-Strip Cards) ==================== */
+    smartAgenda() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const it = st.settings.language === "it";
+      const s = st.settings;
+      const todayIso = store.offsetDate(0);
+      const selectedOffset = uiState.smartAgendaOffset; // null = show all dates, number = focused day
+      const activeDayIso = selectedOffset != null ? store.offsetDate(selectedOffset) : todayIso;
+      const activeDt = new Date(activeDayIso + "T00:00:00");
+      const monthName = activeDt.toLocaleDateString(it ? "it-IT" : "en-US", { month: "long" }).toUpperCase();
+
+      const initials = (s.studentName || "MS")
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(w => w[0].toUpperCase())
+        .join("") || "MS";
+
+      const dayInitials = it ? ["D", "L", "M", "M", "G", "V", "S"] : ["S", "M", "T", "W", "T", "F", "S"];
+      const centerOff = selectedOffset != null ? selectedOffset : 0;
+      const days = [];
+      for (let off = centerOff - 3; off <= centerOff + 3; off++) {
+        const iso = store.offsetDate(off);
+        const dt = new Date(iso + "T00:00:00");
+        days.push({ off, iso, num: dt.getDate(), dow: dayInitials[dt.getDay()] });
+      }
+
+      const warnSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3 2 20h20L12 3z"/></svg>`;
+      const clockSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+
+      // Build "Assistente Virtuale" actionable cards (unjustified absences, unread circulars, unread notes, imminent exams)
+      const vaCards = [];
+      st.absences.filter(a => !a.justified).slice(0, 3).forEach(ab => {
+        vaCards.push({
+          alert: it ? "GIUSTIFICA MANCANTE" : "JUSTIFICATION NEEDED",
+          title: t(ab.type),
+          subtitle: ab.reason || (it ? "Da giustificare nel libretto" : "Needs justification"),
+          meta: `${formatDate(ab.date)}${ab.time ? ` · ${ab.time}` : ""}`,
+          ctaLabel: it ? "GIUSTIFICA" : "JUSTIFY",
+          ctaAttr: `data-justify-absence="${ab.id}"`
+        });
+      });
+      st.notices.filter(no => !no.read).slice(0, 3).forEach(no => {
+        vaCards.push({
+          alert: it ? "CIRCOLARE DA LEGGERE" : "UNREAD CIRCULAR",
+          title: no.title,
+          subtitle: no.category || (it ? "Bacheca Scuola" : "School Notice"),
+          meta: formatDate(no.date),
+          ctaLabel: it ? "CONFERMA" : "MARK READ",
+          ctaAttr: `data-read-notice="${no.id}"`
+        });
+      });
+      st.notes.filter(n => !n.acknowledged).slice(0, 2).forEach(n => {
+        vaCards.push({
+          alert: it ? "NOTA DA VISIONARE" : "UNREAD NOTE",
+          title: n.author || t(n.category),
+          subtitle: n.content.slice(0, 60),
+          meta: formatDate(n.date),
+          ctaLabel: it ? "CONFERMA" : "ACKNOWLEDGE",
+          ctaAttr: `data-ack-note="${n.id}"`
+        });
+      });
+      st.agenda.filter(a => !a.done && a.kind === "exam").slice(0, 2).forEach(ex => {
+        const sub = store.getSubject(ex.subjectId);
+        vaCards.push({
+          alert: it ? "VERIFICA IN ARRIVO" : "UPCOMING EXAM",
+          title: sub.name,
+          subtitle: ex.title,
+          meta: formatDate(ex.dueDate),
+          ctaLabel: it ? "PREPARA CON MYKE" : "PREP WITH MYKE",
+          ctaAttr: `data-nav="myke"`
+        });
+      });
+
+      if (!vaCards.length) {
+        vaCards.push({
+          alert: it ? "TUTTO AGGIORNATO" : "ALL CAUGHT UP",
+          title: "MYKE AI",
+          subtitle: it ? "Nessuna giustifica o circolare in sospeso." : "No pending justifications or circulars.",
+          meta: formatDate(todayIso),
+          ctaLabel: it ? "CHIEDI A MYKE" : "ASK MYKE",
+          ctaAttr: `data-nav="myke"`
+        });
+      }
+
+      // Unified Agenda stream: Homework + Exams + Reminders + Circulars (Notices) + Lessons!
+      const cat = uiState.smartAgendaCat || "all";
+      const unified = [];
+
+      st.agenda.forEach(item => {
+        const sub = store.getSubject(item.subjectId);
+        const isExam = item.kind === "exam";
+        const isReminder = item.kind === "reminder";
+        unified.push({
+          sortDate: item.dueDate,
+          type: isExam ? "exam" : isReminder ? "reminder" : "homework",
+          id: item.id,
+          done: !!item.done,
+          headerTitle: s.className || sub.name,
+          headerSub: `${t(item.kind || "homework")}${sub.teacher ? ` · ${sub.teacher}` : ""}`,
+          rightPill: sub.name,
+          timeText: formatDate(item.dueDate),
+          stripColor: isExam ? "red" : isReminder ? "amber" : "green",
+          primaryStrip: item.title,
+          secondaryStrip: item.details || "",
+          secondaryColor: isExam ? "amber" : "red",
+          toggleTaskId: item.id
+        });
+      });
+
+      st.notices.forEach(no => {
+        unified.push({
+          sortDate: no.date,
+          type: "circular",
+          id: no.id,
+          done: !!no.read,
+          headerTitle: no.title,
+          headerSub: `${no.category || (it ? "Circolare" : "Circular")} · ${no.read ? t("read") : t("unread")}`,
+          rightPill: it ? "CIRCOLARE" : "CIRCULAR",
+          timeText: formatDate(no.date),
+          stripColor: "blue",
+          primaryStrip: no.body,
+          secondaryStrip: "",
+          readNoticeId: no.read ? "" : no.id
+        });
+      });
+
+      const filteredStream = unified
+        .filter(u => {
+          if (cat === "homework" && u.type !== "homework") return false;
+          if (cat === "exam" && u.type !== "exam") return false;
+          if (cat === "circular" && u.type !== "circular") return false;
+          if (cat === "reminder" && u.type !== "reminder") return false;
+          if (selectedOffset != null && u.sortDate !== activeDayIso) return false;
+          return true;
+        })
+        .sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+
+      // If filtering a single day returns empty, show hint + quick button to view all dates
+      return `
+        <div class="smart-page-wrap">
+          <div class="smart-curved-header">
+            <div class="smart-ag-head-top">
+              <div>
+                <div class="smart-ag-brand">MyStudy</div>
+                <div class="smart-ag-month">${esc(monthName)}</div>
+              </div>
+              <div class="smart-ag-head-right">
+                <button class="smart-back-btn" id="smart-ag-all-dates" type="button" title="${it ? "Mostra tutte le date" : "Show all dates"}">
+                  ${Icons.agenda}
+                </button>
+                <button class="smart-ag-avatar" data-nav="settings" type="button" title="${t("settings")}">${esc(initials)}</button>
+              </div>
+            </div>
+
+            <div class="smart-day-strip">
+              ${days.map(d => `
+                <button class="smart-day-btn ${(selectedOffset === null ? d.off === 0 : selectedOffset === d.off) ? "selected" : ""}" data-smart-ag-day="${d.off}" type="button">
+                  <span class="smart-day-dow">${esc(d.dow)}</span>
+                  <span class="smart-day-num">${d.num}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="smart-sheet">
+            <!-- Assistente Virtuale horizontal cards -->
+            <div>
+              <h3 class="smart-ag-section-title">${t("virtualAssistant")}</h3>
+              <div class="smart-va-strip">
+                ${vaCards.map(c => `
+                  <div class="smart-va-card">
+                    <div class="smart-va-top">
+                      <span class="smart-va-alert-lbl">${esc(c.alert)}</span>
+                      <span class="smart-va-tri">${warnSvg}</span>
+                    </div>
+                    <div class="smart-va-title">${esc(c.title)}</div>
+                    <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.35;">${esc(c.subtitle)}</div>
+                    <div class="smart-va-meta">${clockSvg} <span>${esc(c.meta)}</span></div>
+                    <button class="smart-va-cta" ${c.ctaAttr} type="button">${esc(c.ctaLabel)}</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <!-- Unified Agenda Section (Compiti, Verifiche, Promemoria, Circolari) -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <h3 class="smart-ag-section-title" style="margin:0;">${t("agendaShort")}</h3>
+                ${selectedOffset != null ? `<button class="chip active" id="smart-ag-all-dates" type="button">${formatDate(activeDayIso)} &times;</button>` : ""}
+              </div>
+
+              <div class="filter-bar" style="margin-bottom:12px;">
+                <button class="chip ${cat === "all" ? "active" : ""}" data-smart-ag-cat="all" type="button">${t("all")}</button>
+                <button class="chip ${cat === "homework" ? "active" : ""}" data-smart-ag-cat="homework" type="button">${it ? "Compiti" : t("homework")}</button>
+                <button class="chip ${cat === "exam" ? "active" : ""}" data-smart-ag-cat="exam" type="button">${it ? "Verifiche" : t("examsOnly")}</button>
+                <button class="chip ${cat === "reminder" ? "active" : ""}" data-smart-ag-cat="reminder" type="button">${t("reminder")}</button>
+                <button class="chip ${cat === "circular" ? "active" : ""}" data-smart-ag-cat="circular" type="button">${t("circulars")}</button>
+              </div>
+
+              ${filteredStream.length ? `
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  ${filteredStream.map(card => `
+                    <article class="smart-ag-card ${card.done ? "done" : ""}">
+                      <div class="smart-ag-card-head">
+                        <div style="min-width:0;flex:1;">
+                          <div class="smart-ag-card-title">${esc(card.headerTitle)}</div>
+                          <div class="smart-ag-card-code">${esc(card.headerSub)}</div>
+                        </div>
+                        <span class="smart-ag-subject-pill">${esc(card.rightPill)}</span>
+                      </div>
+
+                      <div class="smart-ag-time-row">
+                        <span class="smart-ag-time-left">${clockSvg} <span>${esc(card.timeText)}</span></span>
+                        ${card.toggleTaskId ? `
+                          <button class="task-checkbox ${card.done ? "checked" : ""}" data-toggle-task="${card.toggleTaskId}" type="button" aria-label="${t("markDone")}">
+                            ${card.done ? Icons.check : ""}
+                          </button>
+                        ` : card.readNoticeId ? `
+                          <button class="btn btn-sm btn-primary" data-read-notice="${card.readNoticeId}" type="button">${t("markRead")}</button>
+                        ` : ""}
+                      </div>
+
+                      <div class="smart-ag-strips">
+                        <div class="smart-ag-strip ${card.stripColor}" style="${card.done && card.toggleTaskId ? "text-decoration:line-through;" : ""}">
+                          ${esc(card.primaryStrip)}
+                        </div>
+                        ${card.secondaryStrip ? `
+                          <div class="smart-ag-strip ${card.secondaryColor || "red"}">
+                            ${esc(card.secondaryStrip)}
+                          </div>
+                        ` : ""}
+                      </div>
+                    </article>
+                  `).join("")}
+                </div>
+              ` : `
+                <div class="smart-card empty-state">
+                  <div class="empty-title">${t("noData")}</div>
+                  <div class="empty-desc" style="margin-bottom:${selectedOffset != null ? "12px" : "0"};">
+                    ${selectedOffset != null
+                      ? (it ? "Nessun impegno o circolare in questa data." : "Nothing scheduled for this date.")
+                      : (it ? "Nessun compito, verifica o circolare presente." : "No homework, exams, or circulars yet.")}
+                  </div>
+                  ${selectedOffset != null ? `<button class="btn btn-sm btn-secondary" id="smart-ag-all-dates" type="button">${it ? "Mostra tutte le date" : "Show all dates"}</button>` : ""}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    },
+
+    _classicAgenda() {
       const store = window.MyStudyStore;
       const st = store.state;
       const todayStr = store.offsetDate(0);

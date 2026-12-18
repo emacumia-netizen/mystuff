@@ -328,18 +328,53 @@
       this.notify();
     },
 
-    async register({ username, password, name, school, grade }) {
-      const emptyReg = createEmptyRegister({ username, name, school, grade });
+    async register() {
+      throw new Error("MyStudy: creazione account temporaneamente sospesa. Carica il tuo file JSON per recuperare il tuo account.");
+    },
+
+    /* Recover full account + register from an exported MyStudy JSON backup and log directly in */
+    async recoverFromJSON(rawText) {
+      let cleaned = String(rawText || "").trim();
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch {
+        throw new Error("Il file selezionato non è un JSON valido.");
+      }
+
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Formato backup account non valido. Usa un file JSON esportato da MyStudy (Impostazioni → Esporta JSON).");
+      }
+
+      const hasRegisterKeys =
+        parsed.settings ||
+        Array.isArray(parsed.grades) ||
+        Array.isArray(parsed.agenda) ||
+        Array.isArray(parsed.absences) ||
+        Array.isArray(parsed.subjects);
+      if (!hasRegisterKeys) {
+        throw new Error("Questo file JSON non contiene dati di un account MyStudy.");
+      }
+
+      const s = parsed.settings || {};
+      const recoveredUser = {
+        username: String(s.username || s.studentName || "studente").trim().toLowerCase().replace(/\s+/g, ".") || "studente",
+        name: String(s.studentName || "Studente").trim(),
+        school: String(s.schoolName || "").trim(),
+        grade: String(s.className || "").trim()
+      };
+      const normalized = normalizeRegister(parsed, recoveredUser);
 
       if (serverApiAvailable) {
-        const res = await tryApiFetch("/api/auth/register", {
+        const res = await tryApiFetch("/api/auth/recover", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, password, name, school, grade, initialRegister: emptyReg })
+          body: JSON.stringify({ register: normalized })
         });
         if (res) {
           const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Could not create account");
+          if (!res.ok) throw new Error(data.error || "Errore nel recupero dell'account.");
           this.token = data.token;
           this.user = data.user;
           this.state = normalizeRegister(data.register, data.user);
@@ -351,24 +386,39 @@
         }
       }
 
-      // Client-side / static-hosting (e.g. Vercel / offline) persistence
+      // Static hosting (Vercel / iOS PWA / offline) recovery into localStorage
       const db = readLocalDb();
-      if (db.accounts.some(a => a.username.toLowerCase() === username.toLowerCase())) {
-        throw new Error("Username is already taken. Try logging in or pick another username.");
-      }
-      const passHash = await simpleHash(`${username.toLowerCase()}:${password}`);
-      const id = uid("usr");
+      let acc = db.accounts.find(a => a.username.toLowerCase() === recoveredUser.username.toLowerCase());
       const token = uid("tok");
-      const acc = { id, username, passHash, name, school, grade, createdAt: new Date().toISOString(), register: emptyReg };
-      db.accounts.push(acc);
-      db.sessions[token] = id;
+      if (acc) {
+        acc.name = recoveredUser.name;
+        acc.school = recoveredUser.school;
+        acc.grade = recoveredUser.grade;
+        acc.register = normalized;
+      } else {
+        const id = uid("usr");
+        const passHash = await simpleHash(`${recoveredUser.username}:${uid("rec")}`);
+        acc = {
+          id,
+          username: recoveredUser.username,
+          passHash,
+          name: recoveredUser.name,
+          school: recoveredUser.school,
+          grade: recoveredUser.grade,
+          createdAt: new Date().toISOString(),
+          register: normalized
+        };
+        db.accounts.push(acc);
+      }
+      db.sessions[token] = acc.id;
       writeLocalDb(db);
 
       this.token = token;
-      this.user = { id, username, name, school, grade };
-      this.state = emptyReg;
+      this.user = { id: acc.id, username: acc.username, name: acc.name, school: acc.school, grade: acc.grade };
+      this.state = normalized;
       this.authenticated = true;
       localStorage.setItem(SESSION_KEY, token);
+      savePrefs(this.state.settings.theme, this.state.settings.language, this.state.settings.viewStyle);
       this.notify();
       return this.user;
     },

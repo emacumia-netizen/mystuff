@@ -18,7 +18,6 @@
 
   let currentView = "dashboard";
   let fabOpen = false;
-  let authTab = "signup";
 
   const App = {
     async init() {
@@ -27,15 +26,6 @@
       window.MyStudyStore.subscribe(() => this.renderAll());
       await window.MyStudyStore.initAuth();
       this.renderAll();
-    },
-
-    setAuthTab(tab) {
-      authTab = tab === "login" ? "login" : "signup";
-      document.getElementById("auth-tab-signup").classList.toggle("active", authTab === "signup");
-      document.getElementById("auth-tab-login").classList.toggle("active", authTab === "login");
-      document.getElementById("signup-form").classList.toggle("hidden", authTab !== "signup");
-      document.getElementById("login-form").classList.toggle("hidden", authTab !== "login");
-      this.showAuthError("");
     },
 
     showAuthError(msg) {
@@ -117,7 +107,7 @@
       await window.MyStudyStore.logout();
       if (window.MykeCoach) window.MykeCoach.reset();
       currentView = "dashboard";
-      this.setAuthTab("login");
+      this.showAuthError("");
       this.toast(t("loggedOutToast"));
     },
 
@@ -256,8 +246,8 @@
       document.getElementById("auth-theme-icon").innerHTML = isDark ? Icons.sun : Icons.moon;
       document.getElementById("auth-lang-label").textContent = s.language.toUpperCase();
       document.getElementById("auth-tagline").textContent = t("authSubtitle");
-      document.getElementById("auth-tab-signup").textContent = t("signupTitle");
-      document.getElementById("auth-tab-login").textContent = t("loginTitle");
+      const jsonIconEl = document.getElementById("auth-json-icon");
+      if (jsonIconEl) jsonIconEl.innerHTML = Icons.fileJson;
       document.querySelectorAll("[data-i18n]").forEach(el => {
         el.textContent = t(el.dataset.i18n);
       });
@@ -464,12 +454,6 @@
 
       // Delegated clicks across whole app
       document.addEventListener("click", e => {
-        const authTabBtn = e.target.closest("[data-auth-tab]");
-        if (authTabBtn) {
-          this.setAuthTab(authTabBtn.dataset.authTab);
-          return;
-        }
-
         const setStyleBtn = e.target.closest("[data-set-style]");
         if (setStyleBtn) {
           this.setViewStyle(setStyleBtn.dataset.setStyle);
@@ -479,6 +463,27 @@
         const smartDayBtn = e.target.closest("[data-smart-day]");
         if (smartDayBtn) {
           window.MyStudyViews.uiState.smartDayOffset = Number(smartDayBtn.dataset.smartDay) || 0;
+          this.renderContent();
+          return;
+        }
+
+        const smartAgDay = e.target.closest("[data-smart-ag-day]");
+        if (smartAgDay) {
+          const val = Number(smartAgDay.dataset.smartAgDay);
+          window.MyStudyViews.uiState.smartAgendaOffset = window.MyStudyViews.uiState.smartAgendaOffset === val ? null : val;
+          this.renderContent();
+          return;
+        }
+
+        if (e.target.closest("#smart-ag-all-dates")) {
+          window.MyStudyViews.uiState.smartAgendaOffset = null;
+          this.renderContent();
+          return;
+        }
+
+        const smartAgCat = e.target.closest("[data-smart-ag-cat]");
+        if (smartAgCat) {
+          window.MyStudyViews.uiState.smartAgendaCat = smartAgCat.dataset.smartAgCat;
           this.renderContent();
           return;
         }
@@ -847,28 +852,6 @@
         if (window.MyStudyScan && window.MyStudyScan.handleSubmit(e)) {
           return;
         }
-        if (e.target.id === "signup-form") {
-          e.preventDefault();
-          this.showAuthError("");
-          const fd = new FormData(e.target);
-          try {
-            await window.MyStudyStore.register({
-              username: String(fd.get("username") || "").trim(),
-              password: String(fd.get("password") || ""),
-              name: String(fd.get("name") || "").trim(),
-              school: String(fd.get("school") || "").trim(),
-              grade: String(fd.get("grade") || "").trim()
-            });
-            e.target.reset();
-            if (window.MykeCoach) window.MykeCoach.reset();
-            currentView = "dashboard";
-            this.renderAll();
-            this.toast(t("welcomeToast"));
-          } catch (err) {
-            this.showAuthError(err.message || "Could not create account");
-          }
-          return;
-        }
         if (e.target.id === "login-form") {
           e.preventDefault();
           this.showAuthError("");
@@ -947,6 +930,23 @@
         } else if (e.target.id === "lesson-subject-filter") {
           window.MyStudyViews.uiState.lessonSubject = e.target.value;
           this.renderContent();
+        } else if (e.target.id === "auth-recover-json-input" && e.target.files[0]) {
+          const file = e.target.files[0];
+          const reader = new FileReader();
+          reader.onload = async () => {
+            this.showAuthError("");
+            try {
+              await window.MyStudyStore.recoverFromJSON(String(reader.result || ""));
+              if (window.MykeCoach) window.MykeCoach.reset();
+              currentView = "dashboard";
+              this.renderAll();
+              this.toast(t("recoveredToast"));
+            } catch (err) {
+              this.showAuthError(err && err.message ? err.message : "File JSON non valido.");
+            }
+          };
+          reader.readAsText(file, "utf-8");
+          e.target.value = "";
         } else if (e.target.id === "import-json-input" && e.target.files[0]) {
           const reader = new FileReader();
           reader.onload = () => {

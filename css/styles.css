@@ -4134,6 +4134,312 @@ button {
   }
 }
 
+/* ==========================================================================
+   Auth Screen — Suspended Signup Notice & JSON Account Recovery
+   ========================================================================== */
+.auth-suspended-box {
+  text-align: center;
+  padding: 6px 2px 14px;
+}
+
+.auth-suspended-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--grade-warn-bg);
+  border: 2px solid var(--grade-warn);
+  color: var(--grade-warn);
+  font-size: 1.45rem;
+  font-weight: 900;
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+
+.auth-suspended-title {
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.auth-suspended-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.auth-existing-details {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.auth-existing-details summary {
+  cursor: pointer;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  list-style: none;
+}
+
+.auth-existing-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.auth-existing-details summary:hover {
+  color: var(--primary);
+}
+
+/* ==========================================================================
+   MyStudy Smart — Agenda Redesign (Assistente Virtuale + Color-Strip Cards)
+   ========================================================================== */
+.smart-ag-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.smart-ag-brand {
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.smart-ag-month {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+  margin-top: 3px;
+}
+
+.smart-ag-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.smart-ag-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #c8161d;
+  font-size: 0.76rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.smart-ag-section-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 2px 2px 8px;
+}
+
+/* Assistente Virtuale horizontal carousel (top card in reference) */
+.smart-va-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.smart-va-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.smart-va-card {
+  flex: 0 0 84%;
+  max-width: 360px;
+  min-width: 268px;
+  scroll-snap-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.smart-va-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.smart-va-alert-lbl {
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.smart-va-tri {
+  color: var(--primary);
+  display: inline-grid;
+  place-items: center;
+}
+
+.smart-va-title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+.smart-va-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.smart-va-cta {
+  margin-top: 6px;
+  align-self: flex-start;
+  padding: 9px 22px;
+  border-radius: 999px;
+  background: #c8161d;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(200, 22, 29, 0.28);
+  transition: transform var(--transition), filter var(--transition);
+}
+
+.smart-va-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* Unified Smart Agenda Card (bottom card in reference) */
+.smart-ag-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.smart-ag-card.done {
+  opacity: 0.65;
+}
+
+.smart-ag-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.smart-ag-card-title {
+  font-size: 0.94rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 1.28;
+  letter-spacing: 0.01em;
+}
+
+.smart-ag-card-code {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+.smart-ag-subject-pill {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px 11px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.25;
+  max-width: 138px;
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+.smart-ag-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.smart-ag-time-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.smart-ag-strips {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.smart-ag-strip {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border-left: 3.5px solid transparent;
+}
+
+.smart-ag-strip.green {
+  background: rgba(107, 191, 36, 0.13);
+  border-left-color: #6bbf24;
+  color: var(--text);
+}
+
+.smart-ag-strip.red {
+  background: rgba(220, 38, 38, 0.11);
+  border-left-color: #dc2626;
+  color: var(--text);
+}
+
+.smart-ag-strip.blue {
+  background: rgba(30, 136, 229, 0.12);
+  border-left-color: #1e88e5;
+  color: var(--text);
+}
+
+.smart-ag-strip.amber {
+  background: rgba(234, 146, 21, 0.13);
+  border-left-color: #ea9215;
+  color: var(--text);
+}
+
 @media (max-width: 1024px) {
   .cv-shortcuts {
     grid-template-columns: repeat(3, 1fr);

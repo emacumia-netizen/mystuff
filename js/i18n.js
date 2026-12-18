@@ -211,7 +211,14 @@ window.MyStudyI18n = {
     toJustify: "to justify",
     allJustified: "All justified",
     styleSwitchedDefault: "Switched to Default view (MyStudy)",
-    styleSwitchedSmart: "Switched to MyStudy Smart!"
+    styleSwitchedSmart: "Switched to MyStudy Smart!",
+    signupSuspendedTitle: "MyStudy — Account creation temporarily suspended",
+    signupSuspendedDesc: "If you previously had an account, upload your JSON file to recover it and access the site.",
+    importAccountJsonBtn: "Import JSON & Sign In",
+    orSignInExisting: "Or sign in with saved credentials",
+    recoveredToast: "Account recovered! Welcome back to MyStudy.",
+    virtualAssistant: "Virtual Assistant",
+    circulars: "Circulars"
   },
   it: {
     appName: "MyStudy",
@@ -424,7 +431,14 @@ window.MyStudyI18n = {
     toJustify: "da giustificare",
     allJustified: "Tutto giustificato",
     styleSwitchedDefault: "Visualizzazione Default (MyStudy) attivata",
-    styleSwitchedSmart: "MyStudy Smart attivato!"
+    styleSwitchedSmart: "MyStudy Smart attivato!",
+    signupSuspendedTitle: "MyStudy — Creazione account temporaneamente sospesa",
+    signupSuspendedDesc: "Se avevi un account in precedenza, carica il tuo file JSON per recuperarlo e accedere al sito.",
+    importAccountJsonBtn: "Importa file JSON",
+    orSignInExisting: "Oppure accedi con un account già salvato",
+    recoveredToast: "Account recuperato! Bentornato su MyStudy.",
+    virtualAssistant: "Assistente Virtuale",
+    circulars: "Circolari"
   }
 };
 
