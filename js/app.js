@@ -370,13 +370,13 @@
           { id: "myke", icon: "sparkles", labelKey: "myke" },
           { id: "more", icon: "grid", labelKey: "more" }
         ];
-        const moreViews = ["grades", "absences", "notes", "timetable", "lessons", "notices", "community", "settings"];
+        const moreViews = ["grades", "subjectDetail", "absences", "notes", "timetable", "lessons", "notices", "community", "settings"];
         document.getElementById("bottom-nav").innerHTML = smartTabs.map(tab => {
           const isActive = tab.id === "more" ? moreViews.includes(currentView) : currentView === tab.id;
           const showDot = (tab.id === "agenda" && pendingAgenda) || (tab.id === "more" && hasMoreUnread);
           return `
             <button class="bottom-nav-item ${isActive ? "active" : ""}" data-nav="${tab.id}" type="button">
-              ${Icons[tab.icon]}
+              <span class="bn-icon-wrap">${Icons[tab.icon]}</span>
               <span>${t(tab.labelKey)}</span>
               ${showDot ? `<span class="bn-dot"></span>` : ""}
             </button>
@@ -394,7 +394,7 @@
         const showDot = (id === "agenda" && pendingAgenda) || (isMore && hasMoreUnread);
         return `
           <button class="bottom-nav-item ${isActive ? "active" : ""}" data-nav="${id}" type="button">
-            ${Icons[item.icon]}
+            <span class="bn-icon-wrap">${Icons[item.icon]}</span>
             <span>${t(item.labelKey)}</span>
             ${showDot ? `<span class="bn-dot"></span>` : ""}
           </button>
@@ -528,8 +528,28 @@
           return;
         }
 
-        if (e.target.closest("#smart-eye-toggle")) {
+        if (e.target.closest("#smart-eye-toggle") || e.target.closest("#settings-hide-avg-btn")) {
           this.toggleHideAverages();
+          return;
+        }
+
+        if (e.target.closest("#settings-theme-btn")) {
+          this.toggleTheme();
+          return;
+        }
+
+        if (e.target.closest("#settings-lang-btn")) {
+          this.toggleLanguage();
+          return;
+        }
+
+        if (e.target.closest("[data-open-scan]")) {
+          window.MyStudyScan.open();
+          return;
+        }
+
+        if (e.target.closest("[data-open-partial-absence]")) {
+          window.MyStudyModals.open("absence", null, { type: "partialAbsence" });
           return;
         }
 

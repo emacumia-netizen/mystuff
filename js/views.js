@@ -78,6 +78,25 @@
     formatShortSlashDate,
     formatSmartType,
 
+    _isSmart() {
+      return window.MyStudyStore.state.settings.viewStyle === "smart";
+    },
+
+    _wrapSmartPage(title, innerHtml, backNav = "registro") {
+      if (!this._isSmart()) return innerHtml;
+      return `
+        <div class="smart-page-wrap">
+          <div class="smart-curved-header">
+            <div class="smart-header-back-row" style="margin-bottom:0;">
+              ${backNav ? `<button class="smart-back-btn" data-nav="${backNav}" type="button" aria-label="Back">${BACK_ARROW_SVG}</button>` : ""}
+              <h2 class="smart-curved-title" style="flex:1;">${esc(title)}</h2>
+            </div>
+          </div>
+          <div class="smart-sheet">${innerHtml}</div>
+        </div>
+      `;
+    },
+
     /* ==================== 1. HOME / DASHBOARD ==================== */
     dashboard() {
       if (window.MyStudyStore.state.settings.viewStyle === "smart") {
@@ -190,7 +209,6 @@
 
               <div class="smart-card-head" style="margin-bottom:10px;cursor:pointer;" data-nav="grades">
                 <span class="smart-card-title">${st.settings.language === "it" ? "Valutazioni" : t("grades")} <span class="smart-arrow">&rarr;</span></span>
-                <button class="btn btn-sm btn-secondary" data-open-modal="grade" type="button">+ ${t("add")}</button>
               </div>
 
               ${recentGrades.length ? `
@@ -213,7 +231,6 @@
             <section class="smart-card">
               <div class="smart-card-head" style="cursor:pointer;" data-nav="absences">
                 <span class="smart-card-title">${t("absences")} <span class="smart-arrow">&rarr;</span></span>
-                <button class="btn btn-sm btn-secondary" data-open-modal="absence" type="button">+ ${t("add")}</button>
               </div>
 
               <div class="smart-abs-grid">
@@ -316,10 +333,7 @@
         <div class="smart-page-wrap">
           <div class="smart-curved-header">
             <div class="smart-curved-title-row">
-              <div>
-                <div style="font-size:0.74rem;opacity:0.85;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">MyStudy Smart</div>
-                <h2 class="smart-curved-title">${t("smartToday")}</h2>
-              </div>
+              <h2 class="smart-curved-title">${t("smartToday")}</h2>
               <div class="smart-mode-pills">
                 <button class="smart-mode-pill active" data-nav="dashboard" type="button">${t("smartToday")}</button>
                 <button class="smart-mode-pill" data-nav="registro" type="button">${t("smartRegister")}</button>
@@ -377,10 +391,7 @@
                   </div>
                 `;
               }).join("") : `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                  <span style="font-size:0.84rem;color:var(--text-secondary);">${t("noAgendaDesc")}</span>
-                  <button class="btn btn-sm btn-primary" data-open-modal="agenda" type="button">+ ${t("add")}</button>
-                </div>
+                <div style="font-size:0.84rem;color:var(--text-secondary);">${it ? "Nessun compito in programma." : "No tasks scheduled."}</div>
               `}
             </section>
 
@@ -406,9 +417,8 @@
                 }).join("")}
               </div>
             ` : `
-              <div class="smart-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                <span style="font-size:0.84rem;color:var(--text-secondary);">${t("noGradesDesc")}</span>
-                <button class="btn btn-sm btn-primary" data-open-modal="grade" type="button">+ ${t("add")}</button>
+              <div class="smart-card" style="font-size:0.84rem;color:var(--text-secondary);">
+                ${it ? "Nessuna valutazione inserita." : "No grades recorded yet."}
               </div>
             `}
           </div>
@@ -682,7 +692,6 @@
             <div class="smart-header-back-row">
               <button class="smart-back-btn" data-nav="registro" type="button" aria-label="Back">${BACK_ARROW_SVG}</button>
               <h2 class="smart-curved-title" style="flex:1;">${it ? "Valutazioni" : t("grades")}</h2>
-              <button class="smart-back-btn" data-open-modal="grade" type="button" title="${t("addGrade")}">${Icons.plus}</button>
             </div>
 
             <div class="smart-filter-pills">
@@ -793,7 +802,6 @@
             <div class="smart-header-back-row">
               <button class="smart-back-btn" data-nav="grades" type="button" aria-label="Back">${BACK_ARROW_SVG}</button>
               <h2 class="smart-curved-title" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub.name)}</h2>
-              <button class="smart-back-btn" data-add-grade-subject="${sub.id}" type="button" title="${t("addGrade")}">${Icons.plus}</button>
             </div>
 
             <div class="smart-filter-pills">
@@ -843,8 +851,7 @@
               `;
             }).join("") : `
               <div class="smart-card empty-state">
-                <p class="empty-desc">${t("noGradesDesc")}</p>
-                <button class="btn btn-primary" data-add-grade-subject="${sub.id}" type="button">+ ${t("addGrade")}</button>
+                <p class="empty-desc" style="margin:0;">${t("noGradesDesc")}</p>
               </div>
             `}
           </div>
@@ -1033,7 +1040,7 @@
 
       const dayNames = t("daysShort");
 
-      return `
+      return this._wrapSmartPage(t("agendaShort"), `
         <div class="section-header">
           <div class="pill-tabs">
             <button class="pill-tab ${uiState.agendaFilter === "all" ? "active" : ""}" data-agenda-filter="all" type="button">${t("all")}</button>
@@ -1041,7 +1048,7 @@
             <button class="pill-tab ${uiState.agendaFilter === "exam" ? "active" : ""}" data-agenda-filter="exam" type="button">${t("examsOnly")}</button>
             <button class="pill-tab ${uiState.agendaFilter === "completed" ? "active" : ""}" data-agenda-filter="completed" type="button">${t("completed")}</button>
           </div>
-          <button class="btn btn-primary" data-open-modal="agenda" type="button">+ ${t("addHomework")}</button>
+          <button class="btn btn-primary smart-hide-add" data-open-modal="agenda" type="button">+ ${t("addHomework")}</button>
         </div>
 
         <!-- Week Strip -->
@@ -1076,7 +1083,7 @@
             ${groups[dateKey].map(item => this._agendaRow(item, false)).join("")}
           </div>
         `).join("") : this._emptyState(Icons.agenda, t("noData"), t("noAgendaDesc"), "agenda", t("addHomework"))}
-      `;
+      `, "dashboard");
     },
 
     _agendaRow(item, compact) {
@@ -1121,7 +1128,7 @@
         return true;
       }).sort((a, b) => b.date.localeCompare(a.date));
 
-      return `
+      return this._wrapSmartPage(t("absences"), `
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-top"><span class="kpi-icon" style="background:var(--grade-fail-bg);color:var(--grade-fail);">${Icons.absences}</span></div>
@@ -1165,7 +1172,7 @@
             <button class="chip ${uiState.absenceFilter === "partialAbsence" ? "active" : ""}" data-abs-filter="partialAbsence" type="button">${t("partialAbsence")}</button>
             <button class="chip ${uiState.absenceFilter === "unjustified" ? "active" : ""}" data-abs-filter="unjustified" type="button">${t("unjustified")}</button>
           </div>
-          <button class="btn btn-primary" data-open-modal="absence" type="button">+ ${t("addAbsence")}</button>
+          <button class="btn btn-primary smart-hide-add" data-open-modal="absence" type="button">+ ${t("addAbsence")}</button>
         </div>
 
         ${filtered.length ? filtered.map(ev => {
@@ -1194,7 +1201,7 @@
             </div>
           `;
         }).join("") : this._emptyState(Icons.absences, t("noData"), t("noAbsencesDesc"), "absence", t("addAbsence"))}
-      `;
+      `, "registro");
     },
 
     /* ==================== 5. NOTES (NOTE) ==================== */
@@ -1203,7 +1210,7 @@
       const filtered = store.state.notes.filter(n => uiState.noteFilter === "all" || n.category === uiState.noteFilter)
         .sort((a, b) => b.date.localeCompare(a.date));
 
-      return `
+      return this._wrapSmartPage(t("notes"), `
         <div class="section-header">
           <div class="filter-bar" style="margin:0;">
             <button class="chip ${uiState.noteFilter === "all" ? "active" : ""}" data-note-filter="all" type="button">${t("all")}</button>
@@ -1212,7 +1219,7 @@
             <button class="chip ${uiState.noteFilter === "disciplinary" ? "active" : ""}" data-note-filter="disciplinary" type="button">${t("disciplinary")}</button>
             <button class="chip ${uiState.noteFilter === "personal" ? "active" : ""}" data-note-filter="personal" type="button">${t("personal")}</button>
           </div>
-          <button class="btn btn-primary" data-open-modal="note" type="button">+ ${t("addNote")}</button>
+          <button class="btn btn-primary smart-hide-add" data-open-modal="note" type="button">+ ${t("addNote")}</button>
         </div>
 
         ${filtered.length ? filtered.map(n => {
@@ -1238,7 +1245,7 @@
             </div>
           `;
         }).join("") : this._emptyState(Icons.notes, t("noData"), t("noNotesDesc"), "note", t("addNote"))}
-      `;
+      `, "registro");
     },
 
     _noteBadgeClass(cat) {
@@ -1255,8 +1262,8 @@
       const todayDow = new Date().getDay();
       const schoolDays = [1, 2, 3, 4, 5, 6];
 
-      return `
-        <div class="section-header">
+      return this._wrapSmartPage(t("timetable"), `
+        <div class="section-header smart-hide-add">
           <h2 class="section-title">${Icons.timetable} ${t("timetable")}</h2>
           <button class="btn btn-primary" data-open-modal="slot" type="button">+ ${t("addSlot")}</button>
         </div>
@@ -1270,7 +1277,7 @@
               <div class="timetable-col ${todayDow === d ? "today" : ""}">
                 <div class="timetable-day-header">
                   <span>${daysFull[d]}</span>
-                  <button class="btn-icon" data-add-slot-day="${d}" title="${t("addSlot")}" type="button">${Icons.plus}</button>
+                  <button class="btn-icon smart-hide-add" data-add-slot-day="${d}" title="${t("addSlot")}" type="button">${Icons.plus}</button>
                 </div>
                 ${slots.length ? slots.map(slot => {
                   const sub = store.getSubject(slot.subjectId);
@@ -1286,7 +1293,7 @@
             `;
           }).join("")}
         </div>
-      `;
+      `, "registro");
     },
 
     /* ==================== 7. LESSONS (ARGOMENTI) ==================== */
@@ -1302,7 +1309,7 @@
         return true;
       }).sort((a, b) => b.date.localeCompare(a.date));
 
-      return `
+      return this._wrapSmartPage(t("lessons"), `
         <div class="section-header">
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input type="search" class="search-input" id="lesson-search-input" placeholder="${t("searchPlaceholder")}" value="${esc(uiState.lessonSearch)}" />
@@ -1311,7 +1318,7 @@
               ${store.state.subjects.map(s => `<option value="${s.id}" ${uiState.lessonSubject === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
             </select>
           </div>
-          <button class="btn btn-primary" data-open-modal="lesson" type="button">+ ${t("addLesson")}</button>
+          <button class="btn btn-primary smart-hide-add" data-open-modal="lesson" type="button">+ ${t("addLesson")}</button>
         </div>
 
         ${filtered.length ? filtered.map(l => {
@@ -1333,14 +1340,14 @@
             </div>
           `;
         }).join("") : this._emptyState(Icons.lessons, t("noData"), t("noLessonsDesc"), "lesson", t("addLesson"))}
-      `;
+      `, "registro");
     },
 
     /* ==================== 8. NOTICES (BACHECA) ==================== */
     notices() {
       const list = window.MyStudyStore.state.notices.slice().sort((a, b) => b.date.localeCompare(a.date));
-      return `
-        <div class="section-header">
+      return this._wrapSmartPage(t("notices"), `
+        <div class="section-header smart-hide-add">
           <h2 class="section-title">${Icons.notices} ${t("notices")}</h2>
           <button class="btn btn-primary" data-open-modal="notice" type="button">+ ${t("addNotice")}</button>
         </div>
@@ -1365,7 +1372,7 @@
             </div>
           </div>
         `).join("") : this._emptyState(Icons.notices, t("noData"), t("noNoticesDesc"), "notice", t("addNotice"))}
-      `;
+      `, "registro");
     },
 
     /* ==================== 8.5 MYSCHOOL COMMUNITY (ITALIAN SCHOOL NEWS) ==================== */
@@ -1387,7 +1394,7 @@
 
       const savedCount = posts.filter(p => p.saved).length;
 
-      return `
+      return this._wrapSmartPage(t("community"), `
         <section class="community-hero">
           <div class="tricolor-bar" aria-hidden="true"></div>
           <div class="community-hero-top">
@@ -1396,7 +1403,7 @@
               <h2 class="hero-greeting" style="font-size:1.38rem;">${t("community")}</h2>
               <p class="hero-meta">${t("communitySubtitle")}</p>
             </div>
-            <button class="topbar-cta" data-open-modal="community" type="button" style="flex-shrink:0;">
+            <button class="topbar-cta smart-hide-add" data-open-modal="community" type="button" style="flex-shrink:0;">
               <span>+</span>
               <span>${t("addCommunityPost")}</span>
             </button>
@@ -1427,7 +1434,7 @@
             ${filtered.map(post => this._newsCard(post, isIt)).join("")}
           </div>
         ` : this._emptyState(Icons.community, t("noData"), t("noCommunityDesc"), "community", t("addCommunityPost"))}
-      `;
+      `, "registro");
     },
 
     _communityBadgeClass(cat) {
@@ -1530,51 +1537,100 @@
 
     /* ==================== 8.6 MYKE AI STUDY COACH ==================== */
     myke() {
-      return window.MykeCoach.renderView();
+      return this._wrapSmartPage(t("myke"), window.MykeCoach.renderView(), "dashboard");
     },
 
     /* ==================== 9. SETTINGS & SUBJECTS ==================== */
     settings() {
       const s = window.MyStudyStore.state.settings;
       const subjects = window.MyStudyStore.state.subjects;
-      return `
+      const it = s.language === "it";
+      const isDark = s.theme === "dark";
+
+      return this._wrapSmartPage(t("settings"), `
         <div class="settings-grid">
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">${t("studentProfile")} ${s.username ? `<span class="badge badge-muted">@${esc(s.username)}</span>` : ""}</div>
-              <button class="btn btn-sm btn-danger" id="settings-logout-btn" type="button">${Icons.logout} ${t("logout")}</button>
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <!-- Add / Import Register Data (Primary entry point in Smart Mode) -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${it ? "Aggiungi al Registro" : "Add to Register"}</div>
+              </div>
+              <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px;">
+                ${it ? "Inserisci voti, assenze (anche parziali), compiti, note o importa i tuoi file JSON." : "Add grades, absences (including partial), homework, notes, or import your JSON files."}
+              </p>
+              <div class="settings-add-grid">
+                <button class="btn btn-primary" data-open-scan type="button" style="grid-column:1 / -1;">
+                  ${Icons.fileJson} ${t("scanPhoto")}
+                </button>
+                <button class="btn btn-secondary" data-open-modal="grade" type="button">+ ${t("addGrade")}</button>
+                <button class="btn btn-secondary" data-open-modal="absence" type="button">+ ${t("addAbsence")}</button>
+                <button class="btn btn-secondary" data-open-partial-absence type="button">+ ${t("partialAbsence")}</button>
+                <button class="btn btn-secondary" data-open-modal="agenda" type="button">+ ${t("addHomework")}</button>
+                <button class="btn btn-secondary" data-open-modal="note" type="button">+ ${t("addNote")}</button>
+                <button class="btn btn-secondary" data-open-modal="slot" type="button">+ ${t("addSlot")}</button>
+                <button class="btn btn-secondary" data-open-modal="lesson" type="button">+ ${t("addLesson")}</button>
+                <button class="btn btn-secondary" data-open-modal="notice" type="button">+ ${t("addNotice")}</button>
+                <button class="btn btn-secondary" data-open-modal="community" type="button">+ ${t("addCommunityPost")}</button>
+              </div>
             </div>
-            <form id="profile-settings-form">
-              <div class="form-group">
-                <label class="form-label">${t("studentName")}</label>
-                <input class="form-input" name="studentName" value="${esc(s.studentName)}" required />
+
+            <!-- Appearance & Language Controls (always accessible even without topbar in Smart Mode) -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${it ? "Aspetto e Lingua" : "Appearance & Language"}</div>
               </div>
-              <div class="form-group">
-                <label class="form-label">${t("className")}</label>
-                <input class="form-input" name="className" value="${esc(s.className)}" />
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button class="btn btn-secondary" id="settings-theme-btn" type="button">
+                  ${isDark ? Icons.sun : Icons.moon}
+                  <span>${isDark ? t("lightMode") : t("darkMode")}</span>
+                </button>
+                <button class="btn btn-secondary" id="settings-lang-btn" type="button">
+                  <span>${it ? "Lingua: Italiano (EN)" : "Language: English (IT)"}</span>
+                </button>
+                <button class="btn btn-secondary" id="settings-hide-avg-btn" type="button">
+                  ${s.hideAverages ? Icons.eyeOff : Icons.eye}
+                  <span>${s.hideAverages ? (it ? "Mostra Medie" : "Show Averages") : (it ? "Nascondi Medie" : "Hide Averages")}</span>
+                </button>
               </div>
-              <div class="form-grid" style="margin-bottom:14px;">
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${t("studentProfile")} ${s.username ? `<span class="badge badge-muted">@${esc(s.username)}</span>` : ""}</div>
+                <button class="btn btn-sm btn-danger" id="settings-logout-btn" type="button">${Icons.logout} ${t("logout")}</button>
+              </div>
+              <form id="profile-settings-form">
                 <div class="form-group">
-                  <label class="form-label">${t("schoolName")}</label>
-                  <input class="form-input" name="schoolName" value="${esc(s.schoolName)}" />
+                  <label class="form-label">${t("studentName")}</label>
+                  <input class="form-input" name="studentName" value="${esc(s.studentName)}" required />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">${t("schoolYear")}</label>
-                  <input class="form-input" name="schoolYear" value="${esc(s.schoolYear)}" />
+                  <label class="form-label">${t("className")}</label>
+                  <input class="form-input" name="className" value="${esc(s.className)}" />
                 </div>
-              </div>
-              <div class="form-grid" style="margin-bottom:14px;">
-                <div class="form-group">
-                  <label class="form-label">${t("passingThreshold")}</label>
-                  <input class="form-input" type="number" step="0.5" min="1" max="10" name="passingGrade" value="${esc(s.passingGrade)}" />
+                <div class="form-grid" style="margin-bottom:14px;">
+                  <div class="form-group">
+                    <label class="form-label">${t("schoolName")}</label>
+                    <input class="form-input" name="schoolName" value="${esc(s.schoolName)}" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">${t("schoolYear")}</label>
+                    <input class="form-input" name="schoolYear" value="${esc(s.schoolYear)}" />
+                  </div>
                 </div>
-                <div class="form-group">
-                  <label class="form-label">${t("targetAvg")}</label>
-                  <input class="form-input" type="number" step="0.5" min="1" max="10" name="targetAverage" value="${esc(s.targetAverage)}" />
+                <div class="form-grid" style="margin-bottom:14px;">
+                  <div class="form-group">
+                    <label class="form-label">${t("passingThreshold")}</label>
+                    <input class="form-input" type="number" step="0.5" min="1" max="10" name="passingGrade" value="${esc(s.passingGrade)}" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">${t("targetAvg")}</label>
+                    <input class="form-input" type="number" step="0.5" min="1" max="10" name="targetAverage" value="${esc(s.targetAverage)}" />
+                  </div>
                 </div>
-              </div>
-              <button class="btn btn-primary" type="submit">${t("save")}</button>
-            </form>
+                <button class="btn btn-primary" type="submit">${t("save")}</button>
+              </form>
+            </div>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:18px;">
@@ -1654,16 +1710,19 @@
             </div>
           </div>
         </div>
-      `;
+      `, "registro");
     },
 
     _emptyState(icon, title, desc, modalType, btnLabel) {
+      const isSmart = this._isSmart();
       return `
         <div class="card empty-state">
           <div class="empty-icon">${icon}</div>
           <div class="empty-title">${title}</div>
           <div class="empty-desc">${desc}</div>
-          <button class="btn btn-primary" data-open-modal="${modalType}" type="button">+ ${btnLabel}</button>
+          ${isSmart
+            ? `<button class="btn btn-secondary" data-nav="settings" type="button">${t("settings")}</button>`
+            : `<button class="btn btn-primary" data-open-modal="${modalType}" type="button">+ ${btnLabel}</button>`}
         </div>
       `;
     }

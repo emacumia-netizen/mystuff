@@ -184,7 +184,7 @@
       } else if (type === "absence") {
         const ab = existing || {
           id: "",
-          type: "absence",
+          type: preset.type || "absence",
           date: today,
           time: "",
           reason: "",
