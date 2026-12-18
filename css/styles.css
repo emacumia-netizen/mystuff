@@ -3668,6 +3668,370 @@ button {
   }
 }
 
+/* ==========================================================================
+   MyStudy Smart — Valutazioni, Separate Subject Page & Grade Bottom Sheet
+   ========================================================================== */
+.smart-header-back-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.smart-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background var(--transition);
+}
+
+.smart-back-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.smart-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.smart-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.smart-filter-pill {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+
+.smart-filter-pill:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.smart-filter-pill.active {
+  background: #ffffff;
+  color: #b71c1c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+/* Valutazioni Summary Banner (Image 2) */
+.smart-val-summary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.smart-val-summary-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.smart-val-summary-title {
+  font-size: 1.04rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.smart-val-summary-sub {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.smart-ring-sm {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+}
+
+.smart-ring-sm svg {
+  transform: rotate(-90deg);
+  width: 100%;
+  height: 100%;
+}
+
+.smart-ring-sm-num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* Subject Detail Vibrant Color Banner (Image 3) */
+.smart-subject-banner {
+  border-radius: 20px;
+  padding: 18px 20px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: var(--shadow-md);
+}
+
+.smart-subject-banner.pass { background: linear-gradient(135deg, #74c72a 0%, #5ea81c 100%); }
+.smart-subject-banner.warn { background: linear-gradient(135deg, #f09c14 0%, #d97e06 100%); }
+.smart-subject-banner.fail { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+.smart-subject-banner.neutral { background: linear-gradient(135deg, #525252 0%, #3a3a3a 100%); }
+
+.smart-subject-banner .smart-val-summary-sub {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.smart-subject-banner .btn-icon {
+  color: #ffffff;
+}
+
+.smart-subject-banner .btn-icon:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Horizontal Grade Row Card (Images 2 & 3) */
+.smart-grade-row-card {
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition);
+}
+
+.smart-grade-row-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Stadium Pill Grade Badge (Images 1 & 2) */
+.smart-pill-badge {
+  min-width: 60px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: #ffffff;
+  flex-shrink: 0;
+  letter-spacing: -0.01em;
+}
+
+.smart-pill-badge.pass { background: #3f7e14; }
+.smart-pill-badge.warn { background: #d97706; }
+.smart-pill-badge.fail { background: #991b1b; }
+.smart-pill-badge.neutral { background: #1565c0; }
+
+.smart-pill-badge.xl {
+  min-width: 118px;
+  height: 56px;
+  padding: 0 24px;
+  font-size: 1.65rem;
+  font-weight: 900;
+}
+
+.smart-pill-badge.xl.pass { background: #5a9e22; }
+.smart-pill-badge.xl.warn { background: #ea9215; }
+.smart-pill-badge.xl.fail { background: #c62828; }
+.smart-pill-badge.xl.neutral { background: #1976d2; }
+
+.smart-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.smart-row-subject {
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1.28;
+  letter-spacing: 0.01em;
+}
+
+.smart-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.smart-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.smart-row-term {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  font-weight: 600;
+}
+
+.smart-chevron-right {
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* Bottom Sheet Overlay & Dialog (Image 1) */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 90;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+.sheet-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.bottom-sheet {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 26px 26px 0 0;
+  padding: 12px 20px calc(22px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow-lg);
+  transform: translateY(100%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.sheet-overlay.open .bottom-sheet {
+  transform: translateY(0);
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  margin: 0 auto 14px;
+}
+
+.sheet-subject-title {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 14px;
+}
+
+.sheet-grade-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 18px;
+}
+
+.sheet-term-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sheet-info-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.sheet-info-primary {
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.sheet-info-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.sheet-nota-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sheet-nota-body {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 1024px) {
   .cv-shortcuts {
     grid-template-columns: repeat(3, 1fr);

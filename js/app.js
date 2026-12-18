@@ -50,8 +50,69 @@
       }
     },
 
+    openSmartGradeSheet(gradeId) {
+      if (window.MyStudyStore.state.settings.viewStyle !== "smart") return;
+      const store = window.MyStudyStore;
+      const g = store.state.grades.find(x => x.id === gradeId);
+      if (!g) return;
+      const sub = store.getSubject(g.subjectId);
+      const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
+      const it = store.state.settings.language === "it";
+      const esc = window.MyStudyViews.esc;
+      const dateStr = window.MyStudyViews.formatShortSlashDate(g.date);
+      const typeStr = window.MyStudyViews.formatSmartType(g.type);
+      const termStr = Number(g.term) === 2 ? t("term2") : t("term1");
+      const calSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+
+      const sheet = document.getElementById("smart-bottom-sheet");
+      const overlay = document.getElementById("smart-sheet-overlay");
+      if (!sheet || !overlay) return;
+
+      sheet.innerHTML = `
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <h3 class="sheet-subject-title" id="smart-sheet-title">${esc(sub.name)}</h3>
+
+        <div class="sheet-grade-hero">
+          <div class="sheet-term-label">${esc(termStr)}</div>
+          <div class="smart-pill-badge xl ${status}">${esc(g.display || g.value)}</div>
+          ${g.countsInAvg === false ? `<span class="badge badge-neutral">${t("doesNotCount")}</span>` : ""}
+        </div>
+
+        <div class="sheet-info-box">
+          <div class="sheet-info-primary">${esc(typeStr)}</div>
+          <div class="sheet-info-sub">${calSvg} <span>${esc(dateStr)}</span></div>
+        </div>
+
+        <div class="sheet-info-box">
+          <div class="sheet-nota-label">${it ? "NOTA FAMIGLIA:" : "FAMILY NOTE:"}</div>
+          <div class="sheet-nota-body">${g.description ? esc(g.description) : `<span style="color:var(--text-muted);">${it ? "Nessuna nota inserita" : "No description added"}</span>`}</div>
+        </div>
+
+        <div class="sheet-actions">
+          <button class="btn btn-sm btn-secondary" data-open-smart-subject="${sub.id}" type="button">
+            ${it ? "Apri materia" : "Open subject"} &rarr;
+          </button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm btn-secondary" data-sheet-edit-grade="${g.id}" type="button">${Icons.edit} ${t("edit")}</button>
+            <button class="btn btn-sm btn-danger" data-sheet-delete-grade="${g.id}" type="button">${Icons.trash} ${t("delete")}</button>
+          </div>
+        </div>
+      `;
+
+      overlay.classList.add("open");
+      overlay.setAttribute("aria-hidden", "false");
+    },
+
+    closeSmartGradeSheet() {
+      const overlay = document.getElementById("smart-sheet-overlay");
+      if (!overlay) return;
+      overlay.classList.remove("open");
+      overlay.setAttribute("aria-hidden", "true");
+    },
+
     async logout() {
       this.closeFab();
+      this.closeSmartGradeSheet();
       window.MyStudyModals.close();
       await window.MyStudyStore.logout();
       if (window.MykeCoach) window.MykeCoach.reset();
@@ -73,9 +134,10 @@
       const next = style === "smart" ? "smart" : "default";
       if (s.viewStyle === next) return;
       s.viewStyle = next;
-      if (next === "default" && currentView === "registro") {
-        currentView = "dashboard";
+      if (next === "default" && (currentView === "registro" || currentView === "subjectDetail")) {
+        currentView = currentView === "subjectDetail" ? "grades" : "dashboard";
       }
+      this.closeSmartGradeSheet();
       this.applyTheme();
       window.MyStudyStore.save();
       this.toast(next === "smart" ? t("styleSwitchedSmart") : t("styleSwitchedDefault"));
@@ -226,11 +288,16 @@
       document.getElementById("sidebar-year").textContent = s.schoolYear || "2026/2027";
 
       const navMeta = NAV_ITEMS.find(n => n.id === currentView) || NAV_ITEMS[0];
+      const activeSubName = currentView === "subjectDetail"
+        ? window.MyStudyStore.getSubject(window.MyStudyViews.uiState.smartSubjectId).name
+        : "";
       const topTitle = currentView === "dashboard"
         ? brandLabel
         : currentView === "registro"
           ? (isSmart ? `${brandLabel} · ${t("smartRegister")}` : t("smartRegister"))
-          : t(navMeta.labelKey);
+          : currentView === "subjectDetail"
+            ? activeSubName
+            : t(navMeta.labelKey);
       document.getElementById("topbar-title").textContent = topTitle;
       document.getElementById("topbar-subtitle").textContent = currentView === "dashboard" ? s.className : `${s.studentName} · ${s.schoolYear}`;
 
@@ -383,10 +450,14 @@
       document.getElementById("modal-overlay").addEventListener("click", e => {
         if (e.target === e.currentTarget) window.MyStudyModals.close();
       });
+      document.getElementById("smart-sheet-overlay").addEventListener("click", e => {
+        if (e.target === e.currentTarget) this.closeSmartGradeSheet();
+      });
 
       document.addEventListener("keydown", e => {
         if (e.key === "Escape") {
           window.MyStudyModals.close();
+          this.closeSmartGradeSheet();
           this.closeFab();
         }
       });
@@ -409,6 +480,51 @@
         if (smartDayBtn) {
           window.MyStudyViews.uiState.smartDayOffset = Number(smartDayBtn.dataset.smartDay) || 0;
           this.renderContent();
+          return;
+        }
+
+        const smartGradesTab = e.target.closest("[data-smart-grades-tab]");
+        if (smartGradesTab) {
+          window.MyStudyViews.uiState.smartGradesTab = smartGradesTab.dataset.smartGradesTab;
+          this.renderContent();
+          return;
+        }
+
+        const smartSubTab = e.target.closest("[data-smart-subject-tab]");
+        if (smartSubTab) {
+          window.MyStudyViews.uiState.smartSubjectTab = smartSubTab.dataset.smartSubjectTab;
+          this.renderContent();
+          return;
+        }
+
+        const openSmartSub = e.target.closest("[data-open-smart-subject]");
+        if (openSmartSub) {
+          this.closeSmartGradeSheet();
+          window.MyStudyViews.uiState.smartSubjectId = openSmartSub.dataset.openSmartSubject;
+          window.MyStudyViews.uiState.smartSubjectTab = "latest";
+          this.navigate("subjectDetail");
+          return;
+        }
+
+        const gradeDetailBtn = e.target.closest("[data-smart-grade-detail]");
+        if (gradeDetailBtn) {
+          this.openSmartGradeSheet(gradeDetailBtn.dataset.smartGradeDetail);
+          return;
+        }
+
+        const sheetEditBtn = e.target.closest("[data-sheet-edit-grade]");
+        if (sheetEditBtn) {
+          const found = window.MyStudyStore.state.grades.find(x => x.id === sheetEditBtn.dataset.sheetEditGrade);
+          this.closeSmartGradeSheet();
+          if (found) window.MyStudyModals.open("grade", found);
+          return;
+        }
+
+        const sheetDelBtn = e.target.closest("[data-sheet-delete-grade]");
+        if (sheetDelBtn) {
+          window.MyStudyStore.remove("grades", sheetDelBtn.dataset.sheetDeleteGrade);
+          this.closeSmartGradeSheet();
+          this.toast(t("deletedToast"));
           return;
         }
 

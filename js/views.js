@@ -30,6 +30,24 @@
     return t("goodEvening");
   }
 
+  function formatShortSlashDate(iso) {
+    if (!iso) return "";
+    const parts = String(iso).split("-");
+    if (parts.length !== 3) return iso;
+    return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+  }
+
+  function formatSmartType(type) {
+    const it = window.MyStudyStore.state.settings.language === "it";
+    if (type === "oral") return it ? "Orale" : "Oral";
+    if (type === "practical") return it ? "Pratico" : "Practical";
+    return it ? "Scritto/Grafico" : "Written/Graphic";
+  }
+
+  const MINI_CAL_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+  const MINI_EDIT_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+  const BACK_ARROW_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
+
   /* Local UI filter state */
   const uiState = {
     gradeTerm: "all",
@@ -47,13 +65,18 @@
     communitySearch: "",
     expandedNews: {},
     openComments: {},
-    smartDayOffset: 0
+    smartDayOffset: 0,
+    smartGradesTab: "latest",
+    smartSubjectId: null,
+    smartSubjectTab: "latest"
   };
 
   window.MyStudyViews = {
     uiState,
     esc,
     formatDate,
+    formatShortSlashDate,
+    formatSmartType,
 
     /* ==================== 1. HOME / DASHBOARD ==================== */
     dashboard() {
@@ -176,7 +199,7 @@
                     const sub = store.getSubject(g.subjectId);
                     const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
                     return `
-                      <div class="smart-grade-mini" data-nav="grades">
+                      <div class="smart-grade-mini" data-smart-grade-detail="${g.id}">
                         <div class="smart-pastel-circle ${status}">${esc(g.display || g.value)}</div>
                         <div class="smart-grade-subname">${esc(sub.name)}</div>
                       </div>
@@ -372,11 +395,11 @@
                   const sub = store.getSubject(g.subjectId);
                   const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
                   return `
-                    <div class="smart-grade-square" data-nav="grades">
+                    <div class="smart-grade-square" data-smart-grade-detail="${g.id}">
                       <div class="smart-pastel-circle ${status}">${esc(g.display || g.value)}</div>
                       <div>
                         <div class="smart-grade-subname">${esc(sub.name)}</div>
-                        <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:3px;">${t(g.type || "written")} &middot; ${formatDate(g.date)}</div>
+                        <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:3px;">${formatSmartType(g.type)} &middot; ${formatShortSlashDate(g.date)}</div>
                       </div>
                     </div>
                   `;
@@ -617,6 +640,219 @@
 
     /* ==================== 2. GRADES (VOTI) ==================== */
     grades() {
+      if (window.MyStudyStore.state.settings.viewStyle === "smart") {
+        return this.smartGrades();
+      }
+      return this._classicGrades();
+    },
+
+    /* ==================== 2B. MYSTUDY SMART — VALUTAZIONI ==================== */
+    smartGrades() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const it = st.settings.language === "it";
+      const hideAvg = st.settings.hideAverages;
+      const tab = uiState.smartGradesTab || "latest";
+      const pass = Number(st.settings.passingGrade) || 6.0;
+
+      const filteredGrades = st.grades.filter(g => {
+        if (tab === "term1") return Number(g.term) !== 2;
+        if (tab === "term2") return Number(g.term) === 2;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const avg = store.calcAverage(filteredGrades);
+      const r = 32;
+      const circ = 2 * Math.PI * r;
+      const pct = avg != null ? Math.max(0, Math.min(1, avg / 10)) : 0;
+      const offset = hideAvg ? circ : circ * (1 - pct);
+      const ringColor = (hideAvg || avg == null)
+        ? "#a3a3a3"
+        : avg >= pass ? "#2e7d32" : avg >= pass - 1 ? "#ea9215" : "#c62828";
+
+      const evalWord = filteredGrades.length === 1
+        ? (it ? "valutazione" : "grade")
+        : (it ? "valutazioni" : "grades");
+
+      const subjectsSorted = st.subjects.slice().sort((a, b) => a.name.localeCompare(b.name));
+
+      return `
+        <div class="smart-page-wrap">
+          <div class="smart-curved-header">
+            <div class="smart-header-back-row">
+              <button class="smart-back-btn" data-nav="registro" type="button" aria-label="Back">${BACK_ARROW_SVG}</button>
+              <h2 class="smart-curved-title" style="flex:1;">${it ? "Valutazioni" : t("grades")}</h2>
+              <button class="smart-back-btn" data-open-modal="grade" type="button" title="${t("addGrade")}">${Icons.plus}</button>
+            </div>
+
+            <div class="smart-filter-pills">
+              <button class="smart-filter-pill ${tab === "latest" ? "active" : ""}" data-smart-grades-tab="latest" type="button">${it ? "Ultime valutazioni" : "Latest grades"}</button>
+              <button class="smart-filter-pill ${tab === "subjects" ? "active" : ""}" data-smart-grades-tab="subjects" type="button">${it ? "Materie" : "Subjects"}</button>
+              <button class="smart-filter-pill ${tab === "term1" ? "active" : ""}" data-smart-grades-tab="term1" type="button">${t("term1")}</button>
+              <button class="smart-filter-pill ${tab === "term2" ? "active" : ""}" data-smart-grades-tab="term2" type="button">${t("term2")}</button>
+            </div>
+          </div>
+
+          <div class="smart-sheet">
+            <!-- Media voti generale summary card (Image 2) -->
+            <section class="smart-val-summary">
+              <div class="smart-val-summary-left">
+                <div class="smart-val-summary-title">
+                  <span>${it ? "Media voti generale" : "Overall grade average"}</span>
+                  <button class="btn-icon" id="smart-eye-toggle" type="button" title="${t("hideAvgTitle")}">${hideAvg ? Icons.eyeOff : Icons.eye}</button>
+                </div>
+                <div class="smart-val-summary-sub">${filteredGrades.length} ${evalWord}</div>
+              </div>
+              <div class="smart-ring-sm">
+                <svg viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--border)" stroke-width="8"></circle>
+                  <circle cx="40" cy="40" r="${r}" fill="none" stroke="${ringColor}" stroke-width="8" stroke-linecap="round"
+                    stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+                </svg>
+                <span class="smart-ring-sm-num" style="color:${hideAvg ? "var(--text-muted)" : ringColor}">
+                  ${hideAvg ? "••" : (avg != null ? avg.toFixed(2) : "—")}
+                </span>
+              </div>
+            </section>
+
+            ${tab === "subjects" ? (
+              subjectsSorted.length ? subjectsSorted.map(sub => {
+                const subGrades = st.grades.filter(g => g.subjectId === sub.id);
+                const subAvg = store.calcAverage(subGrades);
+                const status = subAvg == null ? "neutral" : store.getGradeStatus(subAvg, true);
+                const subWord = subGrades.length === 1 ? (it ? "valutazione" : "grade") : (it ? "valutazioni" : "grades");
+                return `
+                  <button class="smart-grade-row-card" data-open-smart-subject="${sub.id}" type="button">
+                    <span class="smart-pill-badge ${hideAvg ? "neutral" : status}">
+                      ${hideAvg ? "••" : (subAvg != null ? subAvg.toFixed(1) : "—")}
+                    </span>
+                    <div class="smart-row-main">
+                      <div class="smart-row-subject">${esc(sub.name)}</div>
+                      <div class="smart-row-meta">
+                        <span>${subGrades.length} ${subWord}</span>
+                        ${sub.teacher ? `<span>&middot; ${esc(sub.teacher)}</span>` : ""}
+                      </div>
+                    </div>
+                    <span class="smart-chevron-right">&rsaquo;</span>
+                  </button>
+                `;
+              }).join("") : this._emptyState(Icons.grades, t("noData"), t("noGradesDesc"), "grade", t("addGrade"))
+            ) : (
+              filteredGrades.length ? filteredGrades.map(g => {
+                const sub = store.getSubject(g.subjectId);
+                const status = store.getGradeStatus(g.value, g.countsInAvg !== false);
+                return `
+                  <button class="smart-grade-row-card" data-smart-grade-detail="${g.id}" type="button">
+                    <span class="smart-pill-badge ${status}">${esc(g.display || g.value)}</span>
+                    <div class="smart-row-main">
+                      <div class="smart-row-subject">${esc(sub.name)}</div>
+                      <div class="smart-row-meta">
+                        <span class="smart-meta-chip">${MINI_CAL_SVG} ${formatShortSlashDate(g.date)}</span>
+                        <span class="smart-meta-chip">${MINI_EDIT_SVG} ${formatSmartType(g.type)}</span>
+                      </div>
+                    </div>
+                    <span class="smart-chevron-right">&rsaquo;</span>
+                  </button>
+                `;
+              }).join("") : this._emptyState(Icons.grades, t("noData"), t("noGradesDesc"), "grade", t("addGrade"))
+            )}
+          </div>
+        </div>
+      `;
+    },
+
+    /* ==================== 2C. MYSTUDY SMART — DEDICATED SUBJECT PAGE (Image 3) ==================== */
+    subjectDetail() {
+      const store = window.MyStudyStore;
+      const st = store.state;
+      const it = st.settings.language === "it";
+      const hideAvg = st.settings.hideAverages;
+      const subId = uiState.smartSubjectId || (st.subjects[0] && st.subjects[0].id);
+      const sub = store.getSubject(subId);
+      const tab = uiState.smartSubjectTab || "latest";
+
+      const subGrades = st.grades.filter(g => {
+        if (g.subjectId !== sub.id) return false;
+        if (tab === "term1") return Number(g.term) !== 2;
+        if (tab === "term2") return Number(g.term) === 2;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const avg = store.calcAverage(subGrades);
+      const status = (hideAvg || avg == null) ? "neutral" : store.getGradeStatus(avg, true);
+
+      const r = 32;
+      const circ = 2 * Math.PI * r;
+      const pct = avg != null ? Math.max(0, Math.min(1, avg / 10)) : 0;
+      const offset = hideAvg ? circ : circ * (1 - pct);
+      const evalWord = subGrades.length === 1 ? (it ? "valutazione" : "grade") : (it ? "valutazioni" : "grades");
+
+      return `
+        <div class="smart-page-wrap">
+          <div class="smart-curved-header">
+            <div class="smart-header-back-row">
+              <button class="smart-back-btn" data-nav="grades" type="button" aria-label="Back">${BACK_ARROW_SVG}</button>
+              <h2 class="smart-curved-title" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub.name)}</h2>
+              <button class="smart-back-btn" data-add-grade-subject="${sub.id}" type="button" title="${t("addGrade")}">${Icons.plus}</button>
+            </div>
+
+            <div class="smart-filter-pills">
+              <button class="smart-filter-pill ${tab === "latest" ? "active" : ""}" data-smart-subject-tab="latest" type="button">${it ? "Ultime valutazioni" : "Latest grades"}</button>
+              <button class="smart-filter-pill ${tab === "term1" ? "active" : ""}" data-smart-subject-tab="term1" type="button">${t("term1")}</button>
+              <button class="smart-filter-pill ${tab === "term2" ? "active" : ""}" data-smart-subject-tab="term2" type="button">${t("term2")}</button>
+            </div>
+          </div>
+
+          <div class="smart-sheet">
+            <!-- Vibrant Solid Colored Subject Average Banner (Image 3) -->
+            <section class="smart-subject-banner ${status}">
+              <div class="smart-val-summary-left">
+                <div class="smart-val-summary-title">
+                  <span>${it ? "Media voti generale" : "Subject average"}</span>
+                  <button class="btn-icon" id="smart-eye-toggle" type="button" title="${t("hideAvgTitle")}">${hideAvg ? Icons.eyeOff : Icons.eye}</button>
+                </div>
+                <div class="smart-val-summary-sub">${subGrades.length} ${evalWord}</div>
+              </div>
+              <div class="smart-ring-sm">
+                <svg viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r="${r}" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="8"></circle>
+                  <circle cx="40" cy="40" r="${r}" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"
+                    stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+                </svg>
+                <span class="smart-ring-sm-num" style="color:#ffffff;">
+                  ${hideAvg ? "••" : (avg != null ? avg.toFixed(1) : "—")}
+                </span>
+              </div>
+            </section>
+
+            ${subGrades.length ? subGrades.map(g => {
+              const gStatus = store.getGradeStatus(g.value, g.countsInAvg !== false);
+              return `
+                <button class="smart-grade-row-card" data-smart-grade-detail="${g.id}" type="button">
+                  <span class="smart-pastel-circle ${gStatus}">${esc(g.display || g.value)}</span>
+                  <div class="smart-row-main">
+                    <div class="smart-row-subject">${esc(sub.name)}</div>
+                    <div class="smart-row-meta">
+                      <span class="smart-meta-chip">${MINI_CAL_SVG} ${formatShortSlashDate(g.date)}</span>
+                      <span class="smart-meta-chip">${MINI_EDIT_SVG} ${formatSmartType(g.type)}</span>
+                    </div>
+                    <div class="smart-row-term">${Number(g.term) === 2 ? t("term2") : t("term1")}</div>
+                  </div>
+                  <span class="smart-chevron-right">&rsaquo;</span>
+                </button>
+              `;
+            }).join("") : `
+              <div class="smart-card empty-state">
+                <p class="empty-desc">${t("noGradesDesc")}</p>
+                <button class="btn btn-primary" data-add-grade-subject="${sub.id}" type="button">+ ${t("addGrade")}</button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    },
+
+    _classicGrades() {
       const store = window.MyStudyStore;
       const st = store.state;
       const hideAvg = st.settings.hideAverages;
